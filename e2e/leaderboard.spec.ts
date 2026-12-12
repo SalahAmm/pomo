@@ -43,7 +43,7 @@ test("squad group page has its own board and member cards", async ({ page }) => 
   await expect(page.getByRole("heading", { name: "Bronze", exact: true })).toBeVisible();
   await expect(page.getByText(/Requires 0h lifetime focus/)).toBeVisible();
   await expect(page.getByRole("button", { name: /Mei Lin/ }).first()).toBeVisible();
-  await expect(page.getByText(/18h lifetime/).first()).toBeVisible();
+  await expect(page.getByText(/\d+h lifetime/).first()).toBeVisible();
 });
 
 test("locked tier groups show their requirement", async ({ page }) => {

@@ -109,6 +109,8 @@ export function deriveLeaguePath(args: {
   initialTierIndex: number;
   tierCount: number;
   fieldSize: number;
+  /** Per-week field size override (tier populations vary as bots accumulate). */
+  fieldSizeForWeek?: (weekStart: string, tierIndex: number) => number;
   rankForWeek: (weekStart: string, tierIndex: number) => number;
 }): { currentTierIndex: number; previous: LeaguePathStep | null; path: LeaguePathStep[] } {
   const path: LeaguePathStep[] = [];
@@ -118,7 +120,8 @@ export function deriveLeaguePath(args: {
   while (weekStart < args.currentWeekStart && guard < MAX_LEAGUE_WALK_WEEKS + 4) {
     guard += 1;
     const rank = args.rankForWeek(weekStart, tierIndex);
-    const nextTierIndex = advanceLeagueIndex(tierIndex, rank, args.fieldSize, args.tierCount);
+    const fieldSize = args.fieldSizeForWeek?.(weekStart, tierIndex) ?? args.fieldSize;
+    const nextTierIndex = advanceLeagueIndex(tierIndex, rank, fieldSize, args.tierCount);
     path.push({ weekStart, tierIndex, yourRank: rank, nextTierIndex });
     tierIndex = nextTierIndex;
     weekStart = addDaysToKey(weekStart, 7);

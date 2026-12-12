@@ -101,6 +101,23 @@ describe("deriveLeaguePath", () => {
     expect(result.previous).toMatchObject({ weekStart: "2026-11-30", tierIndex: 0, yourRank: 3 });
   });
 
+  it("uses per-week field sizes when tier populations vary", () => {
+    // Week 1: tiny 3-person field, rank 2 of 3 still promotes.
+    // Week 2: full 6-person field, rank 4 of 6 stays (no move).
+    const result = deriveLeaguePath({
+      startWeekStart: "2026-11-23",
+      currentWeekStart: "2026-12-07",
+      initialTierIndex: 0,
+      tierCount: 6,
+      fieldSize: 6,
+      fieldSizeForWeek: (weekStart) => (weekStart === "2026-11-23" ? 3 : 6),
+      rankForWeek: (weekStart) => (weekStart === "2026-11-23" ? 2 : 4),
+    });
+    expect(result.path.map((s) => s.tierIndex)).toEqual([0, 1]);
+    expect(result.path.map((s) => s.nextTierIndex)).toEqual([1, 1]);
+    expect(result.currentTierIndex).toBe(1);
+  });
+
   it("returns no previous step when starting in the current week", () => {
     const result = deriveLeaguePath({
       startWeekStart: "2026-12-07",

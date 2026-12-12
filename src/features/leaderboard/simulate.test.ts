@@ -123,14 +123,14 @@ describe("tier boundaries", () => {
     expect(tierForLifetimeHours(10000).slug).toBe("legend-club");
   });
 
-  it("every roster bot lands in a tier with exactly five bots", () => {
-    const counts = new Map<string, number>();
+  it("every roster bot starts at zero recorded lifetime in bronze", () => {
+    // Lifetime is recorded bot days only — no seeded baseline — so the
+    // roster seeds at 0h and tiers fill dynamically as days accumulate.
     for (const bot of BOT_ROSTER) {
-      const slug = tierForLifetimeHours(bot.lifetimeHours).slug;
-      counts.set(slug, (counts.get(slug) ?? 0) + 1);
-      expect(bot.squadSlug).toBe(slug);
+      expect(bot.lifetimeHours).toBe(0);
+      expect(bot.squadSlug).toBe("bronze");
+      expect(tierForLifetimeHours(bot.lifetimeHours).slug).toBe(bot.squadSlug);
     }
-    expect([...counts.values()].sort()).toEqual([5, 5, 5, 5, 5, 5]);
   });
 });
 

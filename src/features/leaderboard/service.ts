@@ -63,11 +63,11 @@ const rosterBySlug = new Map(BOT_ROSTER.map((bot) => [bot.slug, bot]));
 function normalizeBot(bot: Bot): Bot {
   const roster = rosterBySlug.get(bot.slug);
   if (!roster) return bot;
+  // Lifetime and squad are derived from recorded day stats in loadContext;
+  // the roster is only the personality source of truth.
   return {
     ...bot,
-    lifetimeHours: roster.lifetimeHours,
     personality: roster.personality,
-    squadSlug: roster.squadSlug,
   };
 }
 
@@ -123,28 +123,20 @@ async function loadContext(): Promise<EnsuredContext | { enabled: false }> {
     byBotDay.set(row.botId, list);
   }
 
-  // Displayed lifetime = seeded baseline + completed days generated after
-  // the initial backfill window (the first HISTORY_DAYS days recorded in the
-  // DB, already counted in the baseline). Today's row is excluded here —
-  // like profile.ts, today is layered in live by the shells — so accumulated
+  // Displayed lifetime = recorded bot days only: every completed row
+  // before today, summed. Today's row is excluded here — like
+  // profile.ts, today is layered in live by the shells — so accumulated
   // hours never count today's planned total plus today's elapsed time.
-  // Aggregates span all stored rows, not just the recent window loaded above
-  // for charts.
-  const totals = await aggregateBotDayStats(db);
-  const installDate = [...totals.values()].reduce(
-    (min, agg) => (agg.minDateKey < min ? agg.minDateKey : min),
-    today,
-  );
-  const windowEnd = addDaysToKey(installDate, HISTORY_DAYS - 1);
-  const completedAfterWindow = await aggregateBotDayStats(db, {
-    afterDateKey: windowEnd,
-    beforeDateKey: today,
-  });
+  // Squad placement follows the same recorded total, so tiers fill as
+  // bots actually accumulate days on this install.
+  const completedTotals = await aggregateBotDayStats(db, { beforeDateKey: today });
   bots = bots.map((bot) => {
-    const addedSeconds = completedAfterWindow.get(bot.id)?.totalSeconds ?? 0;
-    return addedSeconds > 0
-      ? { ...bot, lifetimeHours: bot.lifetimeHours + addedSeconds / 3600 }
-      : bot;
+    const lifetimeHours = (completedTotals.get(bot.id)?.totalSeconds ?? 0) / 3600;
+    return {
+      ...bot,
+      lifetimeHours,
+      squadSlug: tierForLifetimeHours(lifetimeHours).slug,
+    };
   });
 
   const allSessions = await listAllFocusSessions(db);
@@ -390,6 +382,7 @@ function buildLeague(
     initialTierIndex,
     tierCount: tiers.length,
     fieldSize: 6,
+    fieldSizeForWeek: (_weekStart, tierIndex) => competitorsFor(tiers[tierIndex]!.slug).length,
     rankForWeek: (weekStart, tierIndex) =>
       yourRank(standingsFor(weekStart, tierIndex, addDaysToKey(weekStart, 6))),
   });

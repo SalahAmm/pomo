@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { dateKeyToNoonUtc, formatLongDate } from "@/lib/dates";
 import { formatSecondsAsMinutes } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { BotAvatar } from "./leaderboard-row";
+import { BotAvatar, RankBadge } from "./leaderboard-row";
 import type { LeagueView } from "./types";
 
 export function LeagueTable({
@@ -80,16 +80,23 @@ export function LeagueTable({
               className={cn(
                 "flex items-center gap-3 px-4 py-2",
                 isYou ? "bg-surface-2" : undefined,
+                row.rank <= 2 && "shadow-[inset_3px_0_0_0_var(--positive)]",
+                row.rank >= league.standings.length - 1 &&
+                  "shadow-[inset_3px_0_0_0_var(--signal-strong)]",
               )}
             >
-              <span
-                className={cn(
-                  "tabular w-7 shrink-0 text-[12px] font-medium",
-                  isYou ? "text-ink-soft" : "text-muted",
-                )}
-              >
-                #{row.rank}
-              </span>
+              {row.rank <= 3 ? (
+                <RankBadge rank={row.rank} className="h-6 w-6 text-[11px]" />
+              ) : (
+                <span
+                  className={cn(
+                    "tabular w-6 shrink-0 text-center text-[12px] font-medium",
+                    isYou ? "text-ink-soft" : "text-muted",
+                  )}
+                >
+                  #{row.rank}
+                </span>
+              )}
               {isYou ? (
                 <span
                   aria-hidden="true"
@@ -106,19 +113,31 @@ export function LeagueTable({
                     type="button"
                     onClick={() => onSelectBot(row.id)}
                     aria-label={`View ${row.name} profile`}
-                    className="hover:text-ink truncate text-[13px] font-medium"
+                    className={cn(
+                      "hover:text-ink truncate text-[13px]",
+                      row.rank === 1 ? "text-ink font-semibold" : "font-medium",
+                    )}
                   >
                     {row.name}
                   </button>
                 ) : (
-                  <span className="block truncate text-[13px] font-medium">{row.name}</span>
+                  <span
+                    className={cn(
+                      "block truncate text-[13px]",
+                      row.rank === 1 ? "text-ink font-semibold" : "font-medium",
+                    )}
+                  >
+                    {row.name}
+                  </span>
                 )}
                 <span className={cn("block text-[11px]", isYou ? "text-ink-soft" : "text-muted")}>
-                  {row.rank <= 2 ? <span className="sr-only">In the promotion zone. </span> : null}
-                  {row.rank >= league.standings.length - 1 ? (
-                    <span className="sr-only">In the relegation zone. </span>
-                  ) : null}
                   {formatSecondsAsMinutes(row.seconds)} focused
+                  {row.rank <= 2 ? (
+                    <span className="text-positive font-medium"> · Promotion zone</span>
+                  ) : null}
+                  {row.rank >= league.standings.length - 1 ? (
+                    <span className="text-signal-strong font-medium"> · Relegation zone</span>
+                  ) : null}
                 </span>
               </span>
               <MovementIndicator movement={row.movement} />

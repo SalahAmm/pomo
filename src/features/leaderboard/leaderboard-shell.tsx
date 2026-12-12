@@ -12,7 +12,7 @@ import { FOCUS_COMPLETED_EVENT } from "@/features/streak/moment-event";
 import { getBotProfileAction } from "./actions";
 import { BotProfile } from "./bot-profile";
 import { buildRaceEvents, formatRaceEventTime } from "./race-events";
-import { BotAvatar, LeaderboardRow } from "./leaderboard-row";
+import { BotAvatar, LeaderboardRow, PodiumStrip, type PodiumItem } from "./leaderboard-row";
 import {
   MAX_BOT_DAY_SECONDS,
   elapsedSecondsAt,
@@ -291,6 +291,55 @@ export function LeaderboardShell({ data }: { data: LeaderboardData }) {
           row.kind === "bot" ? row.entry.bot.squadSlug === filter : filter === data.homeSquadSlug,
         );
 
+  // Podium shows the top 3 of the currently displayed (filtered) board; the
+  // ranked list below continues from #4 so nobody appears twice.
+  const podiumRows = displayRows.slice(0, 3);
+  const podiumMaxSeconds =
+    view === "today" ? MAX_BOT_DAY_SECONDS : Math.max(60, ...rows.map((r) => r.seconds));
+  const podiumItems: PodiumItem[] = podiumRows.map((row, index) => {
+    const gapSeconds = Math.max(0, (podiumRows[0]?.seconds ?? 0) - row.seconds);
+    if (row.kind === "you") {
+      return {
+        key: "you",
+        rank: index + 1,
+        name: "You",
+        detail:
+          view === "today"
+            ? "Your focus today"
+            : view === "week"
+              ? "Your focus this week"
+              : "Your lifetime focus",
+        statusLabel: yourStatus.label,
+        statusKind: yourStatus.kind,
+        color: "var(--signal)",
+        isYou: true,
+        seconds: row.seconds,
+        gapSeconds,
+      };
+    }
+    const todayStatus = botStatusLabel(row.entry.plan, row.status);
+    return {
+      key: row.entry.bot.slug,
+      rank: index + 1,
+      name: row.entry.bot.name,
+      detail: `${row.entry.bot.subject}${
+        row.entry.bot.squadSlug ? ` · ${squadNameBySlug.get(row.entry.bot.squadSlug) ?? ""}` : ""
+      }`,
+      statusLabel:
+        view === "today"
+          ? todayStatus.label
+          : view === "week"
+            ? `${row.entry.profile.streakDays}d streak`
+            : `${Math.floor(row.entry.bot.lifetimeHours)}h lifetime`,
+      statusKind: view === "today" ? todayStatus.kind : "idle",
+      color: row.entry.bot.color,
+      slug: row.entry.bot.slug,
+      seconds: row.seconds,
+      gapSeconds,
+      onSelect: () => setSelectedSlug(row.entry.bot.slug),
+    };
+  });
+
   return (
     <div className="pb-4">
       <header>
@@ -423,78 +472,92 @@ export function LeaderboardShell({ data }: { data: LeaderboardData }) {
         </div>
       </div>
 
+      {podiumItems.length > 0 ? (
+        <section aria-label="Top 3" className="mt-5">
+          <h2 className="micro-label text-muted">
+            Top 3 · {filter === "all" ? "Everyone" : (squadNameBySlug.get(filter) ?? "")} —{" "}
+            {view === "today" ? "Today" : view === "week" ? "Week" : "All-time"}
+          </h2>
+          <div className="mt-3">
+            <PodiumStrip items={podiumItems} maxSeconds={podiumMaxSeconds} />
+          </div>
+        </section>
+      ) : null}
+
       <div className="mt-3">
         <section
           aria-label="Today's leaderboard"
           className="border-hairline bg-surface divide-y divide-[var(--hairline)] overflow-hidden rounded-lg border"
         >
-          {displayRows.map((row, index) =>
-            row.kind === "you" ? (
-              <LeaderboardRow
-                key="you"
-                rank={index + 1}
-                rankDelta={rankDeltas.get("you") ?? null}
-                name="You"
-                detail={
-                  view === "today"
-                    ? "Your focus today"
-                    : view === "week"
-                      ? "Your focus this week"
-                      : "Your lifetime focus"
-                }
-                color="var(--signal)"
-                seconds={row.seconds}
-                maxSeconds={
-                  view === "today"
-                    ? MAX_BOT_DAY_SECONDS
-                    : Math.max(60, ...rows.map((r) => r.seconds))
-                }
-                statusLabel={yourStatus.label}
-                statusKind={yourStatus.kind}
-                isYou
-              />
-            ) : (
-              <LeaderboardRow
-                key={row.entry.bot.slug}
-                slug={row.entry.bot.slug}
-                rank={index + 1}
-                rankDelta={rankDeltas.get(row.entry.bot.slug) ?? null}
-                blockProgress={blockProgressFor(row.entry.plan, minuteOfDay)}
-                name={row.entry.bot.name}
-                detail={`${row.entry.bot.subject}${
-                  row.entry.bot.squadSlug
-                    ? ` · ${squadNameBySlug.get(row.entry.bot.squadSlug) ?? ""}`
-                    : ""
-                }${
-                  view === "today"
-                    ? ` · pace ${formatSecondsAsMinutes(row.entry.plan.totalSeconds)}`
-                    : ""
-                }${
-                  MOOD_CHIP_LABELS[row.entry.plan.mood]
-                    ? ` · ${MOOD_CHIP_LABELS[row.entry.plan.mood]}`
-                    : ""
-                }`}
-                color={row.entry.bot.color}
-                seconds={row.seconds}
-                maxSeconds={
-                  view === "today"
-                    ? MAX_BOT_DAY_SECONDS
-                    : Math.max(60, ...rows.map((r) => r.seconds))
-                }
-                statusLabel={
-                  view === "today"
-                    ? botStatusLabel(row.entry.plan, row.status).label
-                    : view === "week"
-                      ? `${row.entry.profile.streakDays}d streak`
-                      : (squadNameBySlug.get(row.entry.bot.squadSlug ?? "") ?? "")
-                }
-                statusKind={
-                  view === "today" ? botStatusLabel(row.entry.plan, row.status).kind : "idle"
-                }
-                onSelect={() => setSelectedSlug(row.entry.bot.slug)}
-              />
-            ),
-          )}
+          {displayRows
+            .slice(3)
+            .map((row, index) =>
+              row.kind === "you" ? (
+                <LeaderboardRow
+                  key="you"
+                  rank={index + 4}
+                  rankDelta={rankDeltas.get("you") ?? null}
+                  name="You"
+                  detail={
+                    view === "today"
+                      ? "Your focus today"
+                      : view === "week"
+                        ? "Your focus this week"
+                        : "Your lifetime focus"
+                  }
+                  color="var(--signal)"
+                  seconds={row.seconds}
+                  maxSeconds={
+                    view === "today"
+                      ? MAX_BOT_DAY_SECONDS
+                      : Math.max(60, ...rows.map((r) => r.seconds))
+                  }
+                  statusLabel={yourStatus.label}
+                  statusKind={yourStatus.kind}
+                  isYou
+                />
+              ) : (
+                <LeaderboardRow
+                  key={row.entry.bot.slug}
+                  slug={row.entry.bot.slug}
+                  rank={index + 4}
+                  rankDelta={rankDeltas.get(row.entry.bot.slug) ?? null}
+                  blockProgress={blockProgressFor(row.entry.plan, minuteOfDay)}
+                  name={row.entry.bot.name}
+                  detail={`${row.entry.bot.subject}${
+                    row.entry.bot.squadSlug
+                      ? ` · ${squadNameBySlug.get(row.entry.bot.squadSlug) ?? ""}`
+                      : ""
+                  }${
+                    view === "today"
+                      ? ` · pace ${formatSecondsAsMinutes(row.entry.plan.totalSeconds)}`
+                      : ""
+                  }${
+                    MOOD_CHIP_LABELS[row.entry.plan.mood]
+                      ? ` · ${MOOD_CHIP_LABELS[row.entry.plan.mood]}`
+                      : ""
+                  }`}
+                  color={row.entry.bot.color}
+                  seconds={row.seconds}
+                  maxSeconds={
+                    view === "today"
+                      ? MAX_BOT_DAY_SECONDS
+                      : Math.max(60, ...rows.map((r) => r.seconds))
+                  }
+                  statusLabel={
+                    view === "today"
+                      ? botStatusLabel(row.entry.plan, row.status).label
+                      : view === "week"
+                        ? `${row.entry.profile.streakDays}d streak`
+                        : (squadNameBySlug.get(row.entry.bot.squadSlug ?? "") ?? "")
+                  }
+                  statusKind={
+                    view === "today" ? botStatusLabel(row.entry.plan, row.status).kind : "idle"
+                  }
+                  onSelect={() => setSelectedSlug(row.entry.bot.slug)}
+                />
+              ),
+            )}
         </section>
       </div>
 

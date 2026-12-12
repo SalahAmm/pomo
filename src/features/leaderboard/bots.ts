@@ -458,46 +458,6 @@ const EXAM_DATES: Record<string, string> = {
   "samir-khalil": "2027-01-15",
 };
 
-/** Lifetime focused hours before this install — places each bot in its tier. */
-const LIFETIME_HOURS: Record<string, number> = {
-  // Legend Club (300h+)
-  "maya-chen": 850,
-  "sofia-rossi": 720,
-  "arjun-patel": 640,
-  "jonas-fischer": 380,
-  "leo-kim": 325,
-  // Diamond (180h+)
-  "amara-okafor": 260,
-  "priya-nair": 230,
-  "diego-torres": 210,
-  "emma-wilson": 205,
-  "yuki-tanaka": 190,
-  // Platinum (100h+)
-  "liam-obrien": 165,
-  "fatima-al-sayed": 150,
-  "noah-smith": 140,
-  "zara-ahmed": 125,
-  "samir-khalil": 115,
-  // Gold (50h+)
-  "ethan-brown": 95,
-  "inez-garcia": 85,
-  "lucas-muller": 75,
-  "hana-kovac": 65,
-  "omar-haddad": 58,
-  // Silver (20h+)
-  "grace-murphy": 48,
-  "kenji-watanabe": 42,
-  "ayla-yilmaz": 35,
-  "ben-carter": 28,
-  "ivy-zhang": 22,
-  // Bronze (0h+)
-  "mei-lin": 18,
-  "tom-baker": 12,
-  "nadia-rahman": 9,
-  "felix-wagner": 6,
-  "rosa-moreau": 3,
-};
-
 function goalsFor(entry: RosterEntry): string[] {
   const topic = (entry.subject.split("·")[0] ?? entry.subject).trim().toLowerCase();
   switch (entry.archetype) {
@@ -554,7 +514,7 @@ function resolve(entry: RosterEntry, index: number): BotDefinition {
     subject: entry.subject,
     trait: entry.trait,
     color: BOT_COLORS[index % BOT_COLORS.length] ?? BOT_COLORS[0],
-    lifetimeHours: LIFETIME_HOURS[entry.slug] ?? 0,
+    lifetimeHours: 0,
     examDate: EXAM_DATES[entry.slug],
     personality,
   };
