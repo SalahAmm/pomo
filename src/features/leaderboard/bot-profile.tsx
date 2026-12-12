@@ -170,7 +170,7 @@ export function BotProfile({
 
       <p className="text-muted mt-5 text-[11px] leading-relaxed">
         Simulated study partner · typical day {formatMinutes(bot.personality.baseMeanMinutes)} ·
-        total in last 90 days {formatSecondsAsMinutes(profile.total90Seconds)}
+        total recorded {formatSecondsAsMinutes(profile.total90Seconds)}
       </p>
     </div>
   );

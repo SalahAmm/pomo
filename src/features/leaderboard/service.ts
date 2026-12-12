@@ -36,7 +36,8 @@ import type {
   YourTimerLive,
 } from "./types";
 
-const HISTORY_DAYS = 90;
+/** Bot history starts this many days ago (today included) on every install. */
+const HISTORY_DAYS = 5;
 
 const rosterBySlug = new Map(BOT_ROSTER.map((bot) => [bot.slug, bot]));
 
