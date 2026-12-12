@@ -1,4 +1,4 @@
-import { AnimatedBar } from "@/components/motion/animated-bar";
+import { WeekRidge } from "@/components/scenes/week-ridge";
 import { formatMinutes } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { RhythmStats } from "./aggregate";
@@ -6,40 +6,26 @@ import type { RhythmStats } from "./aggregate";
 const TIME_COLORS = ["bg-signal", "bg-signal/70", "bg-signal/45", "bg-signal/25"];
 
 export function WeekdayRhythm({ rhythm }: { rhythm: RhythmStats }) {
-  const maxWeekday = Math.max(1, ...rhythm.weekdays.map((day) => day.focusSeconds));
   const timeTotal = rhythm.timeOfDay.reduce((sum, bucket) => sum + bucket.focusSeconds, 0);
 
   return (
-    <div className="grid gap-6 sm:grid-cols-2">
-      <div>
-        <p className="micro-label text-muted-2">By weekday</p>
-        <div className="mt-3 space-y-2.5">
-          {rhythm.weekdays.map((day) => (
-            <div
-              key={day.weekday}
-              className="grid grid-cols-[30px_minmax(0,1fr)_44px] items-center gap-2"
-            >
-              <span className="text-muted text-[10px]">{day.label}</span>
-              <AnimatedBar
-                value={day.focusSeconds / maxWeekday}
-                label={`${day.label}: ${formatMinutes(day.focusSeconds / 60)} across ${
-                  day.sessions
-                } ${day.sessions === 1 ? "session" : "sessions"}`}
-                trackClassName="bg-surface-3 h-2 overflow-hidden rounded-full"
-                className="bg-signal rounded-full"
-              />
-              <span className="tabular text-muted-2 text-right text-[9px]">
-                {formatMinutes(day.focusSeconds / 60)}
-              </span>
-            </div>
-          ))}
-        </div>
+    <div>
+      <p className="micro-label text-muted-2">By weekday</p>
+      <div className="mt-3">
+        <WeekRidge rhythm={rhythm} />
       </div>
-
-      <div>
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1" aria-label="Focus time by weekday">
+        {rhythm.weekdays.map((day) => (
+          <li key={day.weekday} className="text-muted text-[10px]">
+            <span className="text-ink-soft font-medium">{day.label}</span>{" "}
+            <span className="tabular">{formatMinutes(day.focusSeconds / 60)}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="border-hairline mt-6 border-t pt-5">
         <p className="micro-label text-muted-2">By time of day</p>
         <div
-          className="bg-surface-3 mt-3 flex h-2 overflow-hidden rounded-full"
+          className="bg-surface-3 mt-3 flex h-3 overflow-hidden rounded-[3px]"
           role="img"
           aria-label={
             timeTotal > 0

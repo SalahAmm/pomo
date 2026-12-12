@@ -13,28 +13,29 @@ test("keeps the streak global while period and view change", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "Streak" })).toBeVisible();
   await expect(page.getByText("All time", { exact: false }).first()).toBeVisible();
 
-  const viewTabs = page.getByRole("navigation", { name: "Stats view" });
-  await expect(viewTabs.getByRole("link")).toHaveCount(3);
-  await expect(viewTabs.getByRole("link", { name: "Overview" })).toHaveAttribute(
-    "aria-current",
-    "page",
+  const viewTabs = page.getByRole("tablist", { name: "Stats view" });
+  await expect(viewTabs.getByRole("tab")).toHaveCount(3);
+  await expect(viewTabs.getByRole("tab", { name: "Overview" })).toHaveAttribute(
+    "aria-selected",
+    "true",
   );
+  await expect(page.getByRole("img", { name: /Focus river/ })).toBeVisible();
 
-  await viewTabs.getByRole("link", { name: "Trends" }).click();
+  await viewTabs.getByRole("tab", { name: "Trends" }).click();
   await expect(page).toHaveURL(/view=trends/);
   await expect(page.getByText("Streak history")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Focus period" })).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Focus period" })).toHaveCount(0);
 
-  await viewTabs.getByRole("link", { name: "Planning" }).click();
+  await viewTabs.getByRole("tab", { name: "Planning" }).click();
   await expect(page).toHaveURL(/view=planning/);
   await expect(page.getByRole("heading", { name: "Estimate accuracy" })).toBeVisible();
 
-  const periodControls = page.getByRole("navigation", { name: "Planning period" });
-  await periodControls.getByRole("link", { name: "Day" }).click();
+  const periodControls = page.getByRole("group", { name: "Planning period" });
+  await periodControls.getByRole("button", { name: "Day" }).click();
   await expect(page).toHaveURL(/period=day/);
-  await expect(periodControls.getByRole("link", { name: "Day" })).toHaveAttribute(
-    "aria-current",
-    "page",
+  await expect(periodControls.getByRole("button", { name: "Day" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
   );
   await expect(page.getByRole("heading", { name: "Streak" })).toBeVisible();
 });
@@ -60,6 +61,6 @@ test("falls back from legacy and invalid stats parameters", async ({ page }) => 
   await waitForToastsToClear(page);
   await expect(page.getByRole("heading", { name: "The work adds up." })).toBeVisible();
   await expect(
-    page.getByRole("navigation", { name: "Focus period" }).getByRole("link", { name: "Day" }),
-  ).toHaveAttribute("aria-current", "page");
+    page.getByRole("group", { name: "Focus period" }).getByRole("button", { name: "Day" }),
+  ).toHaveAttribute("aria-pressed", "true");
 });

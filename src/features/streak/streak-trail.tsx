@@ -4,6 +4,7 @@ import type { StreakDay } from "./streak";
 
 const STATUS_LABEL: Record<StreakDay["status"], string> = {
   active: "focused",
+  rescued: "rescued",
   missed: "missed",
   pending: "still open",
 };
@@ -29,9 +30,11 @@ export function StreakTrail({
               "h-7 w-full rounded-xs border",
               day.status === "active"
                 ? "border-signal bg-signal"
-                : day.status === "pending"
-                  ? "border-signal/40 bg-signal/5"
-                  : "border-hairline bg-surface-2",
+                : day.status === "rescued"
+                  ? "border-positive/50 bg-positive-soft"
+                  : day.status === "pending"
+                    ? "border-signal/40 bg-signal/5"
+                    : "border-hairline bg-surface-2",
               barClassName,
             )}
             style={{ animationDelay: `${index * 30}ms` }}

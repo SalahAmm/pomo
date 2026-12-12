@@ -1,11 +1,18 @@
 import Link from "next/link";
-import { ArrowRight, Flame, Trophy } from "lucide-react";
+import { ArrowRight, Flame, ShieldCheck, Trophy } from "lucide-react";
 import { CountUp } from "@/components/motion/count-up";
+import { EmberCharacter, type EmberMood } from "@/components/scenes/ember-character";
+import { JourneyTrail } from "@/components/scenes/journey-trail";
+import { TerrainLayers } from "@/components/scenes/terrain";
 import { Button } from "@/components/ui/button";
 import { formatMonthDay } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import { StreakEmber } from "./streak-ember";
-import { streakMilestoneProgress, streakStatusCopy, type StreakSummary } from "./streak";
+import {
+  STREAK_MILESTONES,
+  streakMilestoneProgress,
+  streakStatusCopy,
+  type StreakSummary,
+} from "./streak";
 import { StreakTrail } from "./streak-trail";
 
 const TONE_CLASSES = {
@@ -23,6 +30,14 @@ const TONE_CLASSES = {
   },
 } as const;
 
+function emberMood(streak: StreakSummary): EmberMood {
+  if (streak.todayStatus === "at-risk") return "at-risk";
+  if (streak.todayStatus === "none") return "sleep";
+  return (STREAK_MILESTONES as readonly number[]).includes(streak.current)
+    ? "milestone"
+    : "celebrate";
+}
+
 export function StreakStage({ streak, className }: { streak: StreakSummary; className?: string }) {
   const status = streakStatusCopy(streak);
   const tones = TONE_CLASSES[status.tone];
@@ -38,12 +53,11 @@ export function StreakStage({ streak, className }: { streak: StreakSummary; clas
       aria-labelledby="today-streak-title"
     >
       <div
-        className="pointer-events-none absolute inset-y-0 right-0 w-1/2 opacity-60"
-        style={{
-          background: "radial-gradient(ellipse at 70% 45%, var(--signal-soft) 0%, transparent 65%)",
-        }}
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-40 opacity-70"
         aria-hidden="true"
-      />
+      >
+        <TerrainLayers className="h-full w-full" />
+      </div>
       <div className="relative grid gap-7 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_290px] lg:items-center lg:gap-10">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -81,12 +95,18 @@ export function StreakStage({ streak, className }: { streak: StreakSummary; clas
             <Button asChild variant="primary" size="sm">
               <Link href="/focus">
                 {status.cta}
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </Button>
             <Button asChild variant="quiet" size="sm">
               <Link href="/stats?view=trends">See history</Link>
             </Button>
+            {streak.rescuesAvailable > 0 ? (
+              <span className="bg-positive-soft text-positive inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[10px] font-medium">
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                {streak.rescuesAvailable} rescue{streak.rescuesAvailable === 1 ? "" : "s"} ready
+              </span>
+            ) : null}
           </div>
 
           <div className="border-hairline mt-6 border-t pt-4">
@@ -96,12 +116,34 @@ export function StreakStage({ streak, className }: { streak: StreakSummary; clas
             </div>
             <StreakTrail days={streak.last7Days} className="mt-3 max-w-sm" />
           </div>
+
+          <div className="mt-6">
+            <div className="flex items-center justify-between gap-3">
+              <p className="micro-label text-muted-2">Milestone trail</p>
+              <p className="text-muted text-[10px]">
+                {milestone.next
+                  ? `${milestone.next - streak.current} to go`
+                  : "All stations reached"}
+              </p>
+            </div>
+            <JourneyTrail current={streak.current} className="mt-2" />
+          </div>
         </div>
 
         <div className="flex flex-row items-center justify-between gap-4 lg:flex-col lg:items-end">
-          <StreakEmber current={streak.current} size="xl" />
+          <EmberCharacter
+            mood={emberMood(streak)}
+            className="h-44 w-44 shrink-0 lg:h-60 lg:w-60"
+            label={`Your Ember is ${
+              streak.todayStatus === "at-risk"
+                ? "worried about today's open streak day"
+                : streak.todayStatus === "none"
+                  ? "sleeping until your first focus"
+                  : "celebrating today's kept streak"
+            }`}
+          />
           <div className="w-full min-w-0 lg:max-w-[250px]">
-            <div className="border-hairline bg-ground/50 rounded-md border p-3.5">
+            <div className="border-hairline bg-ground/60 rounded-md border p-3.5 backdrop-blur-sm">
               <div className="flex items-center justify-between gap-2">
                 <span className="micro-label text-muted-2">Next milestone</span>
                 <Trophy className="text-muted h-3.5 w-3.5" aria-hidden="true" />

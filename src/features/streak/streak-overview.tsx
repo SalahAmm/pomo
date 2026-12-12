@@ -57,6 +57,11 @@ export function StreakOverview({
             </Button>
             <span className="text-muted text-[10px]">
               Longest {streak.longest}d · {streak.activeDays} active days
+              {streak.rescuesAvailable > 0
+                ? ` · ${streak.rescuesAvailable} rescue${streak.rescuesAvailable === 1 ? "" : "s"} ready`
+                : streak.rescuedDays > 0
+                  ? ` · ${streak.rescuedDays} rescued`
+                  : ""}
               {streak.lastActiveKey ? ` · last ${formatMonthDay(streak.lastActiveKey)}` : ""}
             </span>
           </div>

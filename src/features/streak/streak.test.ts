@@ -119,6 +119,73 @@ describe("buildStreakSummary", () => {
   });
 });
 
+describe("rescues", () => {
+  function consecutiveDays(startKey: string, count: number): FocusSession[] {
+    return Array.from({ length: count }, (_, index) => {
+      const date = new Date(`${startKey}T09:00:00.000Z`);
+      date.setUTCDate(date.getUTCDate() + index);
+      return session(`d${index}`, date.toISOString());
+    });
+  }
+
+  it("earns a rescue after 7 completed days and auto-rescues one missed day", () => {
+    const streak = buildStreakSummary(
+      [...consecutiveDays("2026-11-01", 7), session("later", "2026-11-09T09:00:00.000Z")],
+      "UTC",
+      "2026-11-09",
+    );
+
+    expect(streak.current).toBe(9);
+    expect(streak.longest).toBe(9);
+    expect(streak.activeDays).toBe(8);
+    expect(streak.rescuedDays).toBe(1);
+    expect(streak.rescuesAvailable).toBe(0);
+    expect(streak.last7Days).toContainEqual({ key: "2026-11-08", status: "rescued" });
+  });
+
+  it("holds at most one rescue token", () => {
+    const streak = buildStreakSummary(
+      [...consecutiveDays("2026-11-01", 14), session("later", "2026-11-16T09:00:00.000Z")],
+      "UTC",
+      "2026-11-16",
+    );
+
+    // Earned at day 7 and day 14 but capped at 1; spent on Nov 15.
+    expect(streak.current).toBe(16);
+    expect(streak.rescuedDays).toBe(1);
+    expect(streak.rescuesAvailable).toBe(0);
+  });
+
+  it("breaks the run on the second consecutive missed day", () => {
+    const streak = buildStreakSummary(
+      [...consecutiveDays("2026-11-01", 7), session("later", "2026-11-10T09:00:00.000Z")],
+      "UTC",
+      "2026-11-10",
+    );
+
+    expect(streak.current).toBe(1);
+    expect(streak.longest).toBe(8);
+    expect(streak.rescuedDays).toBe(1);
+  });
+
+  it("marks rescued days in history without counting them active, and copy mentions the rescue", () => {
+    const sessions = [
+      ...consecutiveDays("2026-11-01", 7),
+      session("later", "2026-11-09T09:00:00.000Z"),
+    ];
+    const history = buildStreakHistory(sessions, "UTC", "2026-11-09", 2, 1);
+    const days = history.weeks.flatMap((week) => week.days);
+    expect(days.find((day) => day.key === "2026-11-08")).toMatchObject({
+      active: false,
+      rescuedDay: true,
+    });
+
+    const atRisk = buildStreakSummary(consecutiveDays("2026-11-01", 7), "UTC", "2026-11-08");
+    expect(atRisk.rescuesAvailable).toBe(1);
+    expect(streakStatusCopy(atRisk).message).toContain("rescue covers one missed day");
+  });
+});
+
 describe("buildStreakHistory", () => {
   it("builds complete weeks ending with the current week", () => {
     const history = buildStreakHistory(

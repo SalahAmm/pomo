@@ -1,5 +1,7 @@
 import { z } from "zod";
 import {
+  AMBIENT_IDS,
+  MINI_SIZES,
   RANGE_PRESETS,
   SETTINGS_LIMITS,
   SOUND_IDS,
@@ -111,6 +113,11 @@ export const settingsSchema = z.object({
   longBreakInterval: z.coerce.number().int().min(SETTINGS_LIMITS.longBreakInterval.min),
   autoStartBreaks: z.boolean(),
   autoStartFocus: z.boolean(),
+  popOutOnStart: z.boolean(),
+  miniSize: z.enum(MINI_SIZES),
+  miniShowTask: z.boolean(),
+  miniShowPips: z.boolean(),
+  miniClickThrough: z.boolean(),
   soundEnabled: z.boolean(),
   soundVolume: z.coerce
     .number()
@@ -119,6 +126,12 @@ export const settingsSchema = z.object({
   focusEndSound: z.enum(SOUND_IDS),
   breakEndSound: z.enum(SOUND_IDS),
   tickingSound: z.boolean(),
+  ambientPreset: z.enum(["none", ...AMBIENT_IDS]),
+  ambientVolume: z.coerce
+    .number()
+    .min(SETTINGS_LIMITS.ambientVolume.min)
+    .max(SETTINGS_LIMITS.ambientVolume.max),
+  ambientDuringBreaks: z.boolean(),
   dailyGoalMinutes: z.coerce
     .number()
     .int()
@@ -127,6 +140,10 @@ export const settingsSchema = z.object({
   weekStartsOn: z.union([z.literal(0), z.literal(1)]),
   timeZone: z.string().min(1).max(100),
   reduceMotion: z.boolean(),
+  leaderboardEnabled: z.boolean(),
+  aiChatEnabled: z.boolean(),
+  botsRememberMe: z.boolean(),
+  aiModelId: z.enum(["qwen3.5-2b", "qwen3-1.7b"]),
 });
 
 export const settingsUpdateSchema = settingsSchema.partial();

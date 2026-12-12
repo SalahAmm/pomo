@@ -329,6 +329,8 @@ describe("buildRecords", () => {
       longestEndKey: "2026-11-03",
       lastActiveKey: "2026-11-03",
       activeDays: 4,
+      rescuesAvailable: 0,
+      rescuedDays: 0,
       todayStatus: "at-risk",
       last7Days: [],
     };

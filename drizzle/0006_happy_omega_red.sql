@@ -1,0 +1,1 @@
+DROP TABLE "ten_min_sessions" CASCADE;

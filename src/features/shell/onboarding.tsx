@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { EmberCharacter } from "@/components/scenes/ember-character";
+import { TerrainLayers } from "@/components/scenes/terrain";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -49,19 +51,30 @@ export function Onboarding({ onboarded }: { onboarded: boolean }) {
         onEscapeKeyDown={(event) => event.preventDefault()}
         className="w-[min(94vw,520px)] p-0"
       >
-        <div className="border-hairline border-b px-6 py-7">
-          <p className="micro-label text-signal-strong">Pomo</p>
-          <DialogHeader className="mt-3 mb-0 pr-0">
-            <DialogTitle className="text-[36px] leading-[0.95] tracking-[-0.035em]">
-              Keep the
-              <br />
-              streak alive.
-            </DialogTitle>
-            <DialogDescription className="mt-4 max-w-sm text-[14px]">
-              One completed focus a day keeps your streak going. Link a task, estimate it in
-              pomodoros, and make the work visible. No accounts. No cloud.
-            </DialogDescription>
-          </DialogHeader>
+        <div className="border-hairline relative overflow-hidden border-b px-6 py-7">
+          <div
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-20 opacity-70"
+            aria-hidden="true"
+          >
+            <TerrainLayers className="h-full w-full" />
+          </div>
+          <div className="relative z-10">
+            <p className="micro-label text-signal-strong">Pomo</p>
+            <div className="flex items-start justify-between gap-4 pr-10">
+              <DialogHeader className="mt-3 mb-0 pr-0">
+                <DialogTitle className="text-[36px] leading-[0.95] tracking-[-0.035em]">
+                  Keep the
+                  <br />
+                  streak alive.
+                </DialogTitle>
+                <DialogDescription className="mt-4 max-w-sm text-[14px]">
+                  One completed focus a day keeps your streak going. Link a task, estimate it in
+                  pomodoros, and make the work visible. No accounts. No cloud.
+                </DialogDescription>
+              </DialogHeader>
+              <EmberCharacter mood="celebrate" className="mt-1 h-24 w-24 shrink-0" />
+            </div>
+          </div>
         </div>
 
         <div className="px-6 py-5">

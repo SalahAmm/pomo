@@ -1,7 +1,7 @@
 import { StreakHistory } from "@/features/streak/streak-history";
 import { PersonalRecordsPanel } from "./personal-records";
 import { SessionQuality } from "./session-quality";
-import type { StatsData } from "./service";
+import type { StatsData } from "./compute";
 import { TrendChart } from "./trend-chart";
 
 export function StatsTrends({ data }: { data: StatsData }) {

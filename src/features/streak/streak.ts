@@ -1,8 +1,8 @@
 import { addDaysToKey, startOfWeekKey, toDateKey } from "@/lib/dates";
-import type { FocusSession } from "@/lib/domain";
+import { STREAK_MILESTONES, type FocusSession } from "@/lib/domain";
 import { clamp } from "@/lib/format";
 
-export type StreakDayStatus = "active" | "missed" | "pending";
+export type StreakDayStatus = "active" | "rescued" | "missed" | "pending";
 export type StreakTodayStatus = "active" | "at-risk" | "none";
 export type StreakTone = "active" | "at-risk" | "none";
 
@@ -19,6 +19,10 @@ export interface StreakSummary {
   longestEndKey: string | null;
   lastActiveKey: string | null;
   activeDays: number;
+  /** Rescue tokens currently held (0 or 1): cover one future missed day. */
+  rescuesAvailable: number;
+  /** Past missed days covered by a rescue, all time. */
+  rescuedDays: number;
   todayStatus: StreakTodayStatus;
   last7Days: StreakDay[];
 }
@@ -26,6 +30,8 @@ export interface StreakSummary {
 export interface StreakHistoryDay {
   key: string;
   active: boolean;
+  /** Missed day covered by a rescue token (keeps the run, stays visible). */
+  rescuedDay: boolean;
   isToday: boolean;
   isFuture: boolean;
   focusSeconds: number;
@@ -58,7 +64,46 @@ export interface StreakAfterFocus {
   wasAtRisk: boolean;
 }
 
-export const STREAK_MILESTONES = [3, 7, 14, 30, 60, 100, 365] as const;
+export { STREAK_MILESTONES };
+
+/** Earn one rescue token per this many completed days, holding at most {@link RESCUE_CAP}. */
+export const RESCUE_EARN_EVERY_DAYS = 7;
+export const RESCUE_CAP = 1;
+
+interface RescueSimulation {
+  rescuedDays: Set<string>;
+  rescuesAvailable: number;
+}
+
+/**
+ * Derives rescue earnings/spending from the completed-day history. A token
+ * is earned on every 7th completed day (capped at one held) and auto-spent
+ * on a past missed day, so the run survives without rewriting history: the
+ * day stays marked rescued in the trail and heatmap. Today is never
+ * rescued — it is still pending until the day ends.
+ */
+function simulateRescues(completedDays: Set<string>, today: string): RescueSimulation {
+  const rescuedDays = new Set<string>();
+  if (completedDays.size === 0) return { rescuedDays, rescuesAvailable: 0 };
+
+  const earliest = [...completedDays].sort()[0]!;
+  let stock = 0;
+  let completedCount = 0;
+  let cursor = earliest;
+  while (cursor <= today) {
+    if (completedDays.has(cursor)) {
+      completedCount += 1;
+      if (completedCount % RESCUE_EARN_EVERY_DAYS === 0) {
+        stock = Math.min(RESCUE_CAP, stock + 1);
+      }
+    } else if (cursor < today && stock > 0) {
+      stock -= 1;
+      rescuedDays.add(cursor);
+    }
+    cursor = addDaysToKey(cursor, 1);
+  }
+  return { rescuedDays, rescuesAvailable: stock };
+}
 
 function completedDaySet(sessions: FocusSession[], timeZone: string): Set<string> {
   return new Set(
@@ -93,6 +138,9 @@ export function buildStreakSummary(
 ): StreakSummary {
   const completedDays = completedDaySet(sessions, timeZone);
   const sortedDays = [...completedDays].sort();
+  const { rescuedDays, rescuesAvailable } = simulateRescues(completedDays, today);
+  const effectiveDays = new Set([...completedDays, ...rescuedDays]);
+  const sortedEffectiveDays = [...effectiveDays].sort();
 
   let longest = 0;
   let longestStartKey: string | null = null;
@@ -101,7 +149,7 @@ export function buildStreakSummary(
   let runStartKey: string | null = null;
   let previousKey: string | null = null;
 
-  for (const key of sortedDays) {
+  for (const key of sortedEffectiveDays) {
     if (previousKey && addDaysToKey(previousKey, 1) === key) {
       run += 1;
     } else {
@@ -118,24 +166,31 @@ export function buildStreakSummary(
 
   let current = 0;
   let currentStartKey: string | null = null;
-  let cursor = completedDays.has(today) ? today : addDaysToKey(today, -1);
-  while (completedDays.has(cursor)) {
+  let cursor = effectiveDays.has(today) ? today : addDaysToKey(today, -1);
+  while (effectiveDays.has(cursor)) {
     current += 1;
     currentStartKey = cursor;
     cursor = addDaysToKey(cursor, -1);
   }
 
-  const todayStatus: StreakTodayStatus = completedDays.has(today)
-    ? "active"
-    : current > 0
-      ? "at-risk"
-      : "none";
+  const todayStatus: StreakTodayStatus =
+    completedDays.has(today) || rescuedDays.has(today)
+      ? "active"
+      : current > 0
+        ? "at-risk"
+        : "none";
 
   const last7Days: StreakDay[] = Array.from({ length: 7 }, (_, index) => {
     const key = addDaysToKey(today, index - 6);
     return {
       key,
-      status: completedDays.has(key) ? "active" : key === today ? "pending" : "missed",
+      status: completedDays.has(key)
+        ? "active"
+        : rescuedDays.has(key)
+          ? "rescued"
+          : key === today
+            ? "pending"
+            : "missed",
     };
   });
 
@@ -147,6 +202,8 @@ export function buildStreakSummary(
     longestEndKey: longest > 0 ? longestEndKey : null,
     lastActiveKey: sortedDays[sortedDays.length - 1] ?? null,
     activeDays: completedDays.size,
+    rescuesAvailable,
+    rescuedDays: rescuedDays.size,
     todayStatus,
     last7Days,
   };
@@ -160,6 +217,7 @@ export function buildStreakHistory(
   weekStartsOn: 0 | 1 = 1,
 ): StreakHistory {
   const completedDays = completedDaySet(sessions, timeZone);
+  const { rescuedDays } = simulateRescues(completedDays, today);
   const focusTotals = completedFocusTotals(sessions, timeZone);
   const currentWeekStart = startOfWeekKey(today, weekStartsOn);
   const firstWeekStart = addDaysToKey(currentWeekStart, -(weeks - 1) * 7);
@@ -174,6 +232,7 @@ export function buildStreakHistory(
         return {
           key,
           active: completedDays.has(key),
+          rescuedDay: rescuedDays.has(key),
           isToday: key === today,
           isFuture: key > today,
           focusSeconds: totals?.seconds ?? 0,
@@ -249,7 +308,10 @@ export function streakStatusCopy(streak: StreakSummary): StreakStatusCopy {
   if (streak.todayStatus === "at-risk") {
     return {
       label: "At risk",
-      message: "Yesterday kept the run alive. One focus block today keeps it going.",
+      message:
+        streak.rescuesAvailable > 0
+          ? "Yesterday kept the run alive. One focus block today keeps it going — and your rescue covers one missed day if today slips."
+          : "Yesterday kept the run alive. One focus block today keeps it going.",
       cta: "Keep it alive",
       tone: "at-risk",
     };

@@ -2,10 +2,16 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { EstimateAccuracyPanel } from "./estimate-accuracy";
-import type { StatsData } from "./service";
-import { StatsPeriodControls } from "./stats-controls";
+import type { StatsData } from "./compute";
+import { StatsPeriodControls, type StatsControlHandlers } from "./stats-controls";
 
-export function StatsPlanning({ data }: { data: StatsData }) {
+export function StatsPlanning({
+  data,
+  controls,
+}: {
+  data: StatsData;
+  controls: Pick<StatsControlHandlers, "onPeriodChange" | "onDateChange" | "onToday">;
+}) {
   const { summary } = data;
 
   return (
@@ -15,7 +21,7 @@ export function StatsPlanning({ data }: { data: StatsData }) {
           <p className="micro-label text-muted">Planning period</p>
           <p className="text-muted mt-1 text-[10px]">{data.range.rangeLabel}</p>
         </div>
-        <StatsPeriodControls range={data.range} view={data.view} label="Planning period" />
+        <StatsPeriodControls range={data.range} label="Planning period" {...controls} />
       </div>
 
       <section className="border-hairline bg-surface rounded-lg border p-5">

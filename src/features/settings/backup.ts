@@ -20,6 +20,8 @@ import {
   tasks,
 } from "@/db/schema";
 import {
+  AMBIENT_IDS,
+  MINI_SIZES,
   SESSION_STATUSES,
   SOUND_IDS,
   TIMER_MODES,
@@ -98,6 +100,18 @@ export const backupSchema = z.object({
   settings: settingsSchema.extend({
     focusEndSound: z.enum(SOUND_IDS).optional().default("chime"),
     breakEndSound: z.enum(SOUND_IDS).optional().default("chime"),
+    // Optional for backups predating pop-out controls and ambience.
+    miniSize: z.enum(MINI_SIZES).optional().default("standard"),
+    miniShowTask: z.boolean().optional().default(true),
+    miniShowPips: z.boolean().optional().default(true),
+    miniClickThrough: z.boolean().optional().default(false),
+    popOutOnStart: z.boolean().optional().default(true),
+    ambientPreset: z
+      .enum(["none", ...AMBIENT_IDS])
+      .optional()
+      .default("none"),
+    ambientVolume: z.coerce.number().min(0).max(1).optional().default(0.5),
+    ambientDuringBreaks: z.boolean().optional().default(false),
   }),
   meta: z.record(z.string(), z.string()).optional().default({}),
 });

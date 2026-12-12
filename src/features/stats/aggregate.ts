@@ -1,10 +1,10 @@
-import { formatInTimeZone } from "date-fns-tz";
 import {
   addDaysToKey,
   addMonthsToKey,
   eachDayKey,
   formatMonthDay,
   formatMonthKey,
+  hourInTimeZone,
   startOfMonthKey,
   startOfWeekKey,
   toDateKey,
@@ -171,7 +171,7 @@ export function buildHourlyStats(
     if (session.mode !== "focus") continue;
     const startedAt = new Date(session.startedAt);
     if (toDateKey(startedAt, timeZone) !== dateKey) continue;
-    const hour = Number(formatInTimeZone(startedAt, timeZone, "H"));
+    const hour = hourInTimeZone(startedAt, timeZone);
     const point = hours[hour];
     if (!point) continue;
     point.focusSeconds += session.actualSeconds;
@@ -311,7 +311,7 @@ export function buildRhythm(
       }
     }
 
-    const hour = Number(formatInTimeZone(startedAt, timeZone, "H"));
+    const hour = hourInTimeZone(startedAt, timeZone);
     const bucket = TIME_OF_DAY.find((item) =>
       item.start < item.end
         ? hour >= item.start && hour < item.end

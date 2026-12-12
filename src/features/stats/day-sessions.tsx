@@ -3,7 +3,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { formatTime } from "@/lib/dates";
 import { formatMinutes } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { StatsSessionRow } from "./service";
+import type { StatsSessionRow } from "./compute";
 
 const STATUS_LABEL: Record<StatsSessionRow["status"], string> = {
   completed: "Completed",

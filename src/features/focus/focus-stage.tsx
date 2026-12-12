@@ -13,8 +13,13 @@ import {
   RotateCcw,
   SkipForward,
 } from "lucide-react";
+import { toast } from "sonner";
+import { EmberCharacter } from "@/components/scenes/ember-character";
+import { TerrainLayers } from "@/components/scenes/terrain";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { updateSettingsAction } from "@/features/settings/actions";
+import { broadcastCurrentTimer } from "@/features/settings/broadcast";
 import { StreakMoment } from "@/features/streak/streak-moment";
 import type { StreakSummary } from "@/features/streak/streak";
 import { PipRail } from "@/features/tasks/pip-rail";
@@ -26,13 +31,22 @@ import { useTimerStore } from "@/features/timer/store";
 import { TimerRing } from "@/features/timer/timer-ring";
 import { useTimerActions } from "@/features/timer/use-timer-actions";
 import { formatTime } from "@/lib/dates";
-import { MODE_LABELS, type TaskWithMeta, type TimerMode } from "@/lib/domain";
+import {
+  AMBIENT_IDS,
+  AMBIENT_LABELS,
+  MODE_LABELS,
+  type AmbientPreset,
+  type TaskWithMeta,
+  type TimerMode,
+} from "@/lib/domain";
 import { formatClock, formatMinutes } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { FocusTaskPicker } from "./focus-task-picker";
 import type { RecentFocusSession } from "./types";
 
 const MODES: TimerMode[] = ["focus", "shortBreak", "longBreak"];
+
+const AMBIENT_OPTIONS: AmbientPreset[] = ["none", ...AMBIENT_IDS];
 
 export function FocusStage({
   tasks,
@@ -61,6 +75,7 @@ export function FocusStage({
   const [switching, setSwitching] = useState(false);
   const [actionConfirm, setActionConfirm] = useState<"reset" | "skip" | null>(null);
   const [actionPending, setActionPending] = useState(false);
+  const [ambientSaving, setAmbientSaving] = useState(false);
 
   useEffect(() => {
     function onPickTask() {
@@ -96,6 +111,27 @@ export function FocusStage({
       return;
     }
     await actions.start(machine.mode, machine.taskId);
+  }
+
+  async function chooseAmbient(preset: AmbientPreset) {
+    if (ambientSaving || preset === payload.settings.ambientPreset) {
+      return;
+    }
+    setAmbientSaving(true);
+    const result = await updateSettingsAction({
+      ...useTimerStore.getState().payload.settings,
+      ambientPreset: preset,
+    });
+    if (!result.ok) {
+      toast.error(result.error);
+      setAmbientSaving(false);
+      return;
+    }
+    const fresh = await broadcastCurrentTimer();
+    if (fresh) {
+      useTimerStore.getState().apply(fresh);
+    }
+    setAmbientSaving(false);
   }
 
   async function chooseTask(next: TaskWithMeta | null) {
@@ -161,7 +197,13 @@ export function FocusStage({
   return (
     <>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <section className="border-hairline bg-surface relative flex min-h-[620px] flex-col items-center justify-center rounded-lg border px-5 py-10 sm:py-12">
+        <section className="border-hairline bg-surface relative flex min-h-[620px] flex-col items-center justify-center overflow-hidden rounded-lg border px-5 py-10 sm:py-12">
+          <div
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-28 opacity-50"
+            aria-hidden="true"
+          >
+            <TerrainLayers className="h-full w-full" />
+          </div>
           <div className="absolute top-5 left-5 flex items-center gap-2">
             <p className="micro-label text-muted">Focus session</p>
           </div>
@@ -208,33 +250,55 @@ export function FocusStage({
             })}
           </div>
 
-          <TimerRing
-            progress={machine.status === "finished" ? 1 : currentProgress}
-            overrun={overrun}
-            className={cn(
-              "mt-7 sm:mt-8",
-              hasSubtasks
-                ? "h-[220px] w-[220px] sm:h-[350px] sm:w-[350px]"
-                : "h-[290px] w-[290px] sm:h-[350px] sm:w-[350px]",
-            )}
-            arcClassName={machine.status === "finished" ? "animate-pulse-soft" : undefined}
-          >
-            <div className="text-center">
-              <p className="micro-label text-muted">{MODE_LABELS[machine.mode]}</p>
-              <div className="timer-digits text-ink mt-2 text-[clamp(3.2rem,8vw,5.2rem)] leading-none">
-                {machine.status === "finished"
-                  ? `+${formatClock(overrun)}`
-                  : formatClock(remaining)}
+          <div className="relative z-10 mt-7 flex items-end justify-center gap-1 sm:mt-8 sm:gap-5">
+            <EmberCharacter
+              mood={
+                machine.status === "finished"
+                  ? "celebrate"
+                  : machine.status === "paused"
+                    ? "paused"
+                    : machine.status === "running"
+                      ? isFocus
+                        ? "focus"
+                        : "idle"
+                      : "sleep"
+              }
+              className="mb-2 hidden h-44 w-44 shrink-0 sm:block"
+              label={
+                machine.status === "running" && isFocus
+                  ? "Your Ember is focusing with you"
+                  : machine.status === "finished"
+                    ? "Your Ember is celebrating a finished session"
+                    : undefined
+              }
+            />
+            <TimerRing
+              progress={machine.status === "finished" ? 1 : currentProgress}
+              overrun={overrun}
+              className={cn(
+                hasSubtasks
+                  ? "h-[220px] w-[220px] shrink-0 sm:h-[350px] sm:w-[350px]"
+                  : "h-[240px] w-[240px] shrink-0 min-[420px]:h-[290px] min-[420px]:w-[290px] sm:h-[350px] sm:w-[350px]",
+              )}
+              arcClassName={machine.status === "finished" ? "animate-pulse-soft" : undefined}
+            >
+              <div className="text-center">
+                <p className="micro-label text-muted">{MODE_LABELS[machine.mode]}</p>
+                <div className="timer-digits text-ink mt-2 text-[clamp(3.2rem,8vw,5.2rem)] leading-none">
+                  {machine.status === "finished"
+                    ? `+${formatClock(overrun)}`
+                    : formatClock(remaining)}
+                </div>
+                <p className="text-muted mt-2 text-[11px]">
+                  {machine.status === "finished"
+                    ? "Complete the session when you’re ready"
+                    : machine.status === "idle"
+                      ? `${formatMinutes(machine.durationSeconds / 60)} block`
+                      : statusLabel}
+                </p>
               </div>
-              <p className="text-muted mt-2 text-[11px]">
-                {machine.status === "finished"
-                  ? "Complete the session when you’re ready"
-                  : machine.status === "idle"
-                    ? `${formatMinutes(machine.durationSeconds / 60)} block`
-                    : statusLabel}
-              </p>
-            </div>
-          </TimerRing>
+            </TimerRing>
+          </div>
 
           <button
             type="button"
@@ -348,6 +412,37 @@ export function FocusStage({
             >
               <Maximize2 className="h-4 w-4" />
             </Button>
+          </div>
+
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            <span className="micro-label text-muted">Ambience</span>
+            <div
+              className="border-hairline bg-ground/60 flex flex-wrap items-center justify-center gap-1 rounded-sm border p-1"
+              role="radiogroup"
+              aria-label="Ambience"
+            >
+              {AMBIENT_OPTIONS.map((preset) => {
+                const activePreset = payload.settings.ambientPreset === preset;
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    role="radio"
+                    aria-checked={activePreset}
+                    disabled={ambientSaving}
+                    onClick={() => void chooseAmbient(preset)}
+                    className={cn(
+                      "h-7 rounded-xs px-2.5 text-[11px] font-medium transition-colors disabled:cursor-not-allowed",
+                      activePreset
+                        ? "bg-ink text-ground"
+                        : "text-muted hover:text-ink disabled:hover:text-muted",
+                    )}
+                  >
+                    {AMBIENT_LABELS[preset]}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <p className="text-muted-2 mt-7 text-center text-[10px] leading-relaxed">

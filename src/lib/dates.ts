@@ -9,12 +9,55 @@ import {
 } from "date-fns";
 import { formatInTimeZone, fromZonedTime, toZonedTime } from "date-fns-tz";
 
+const dateKeyFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function dateKeyFormatter(timeZone: string): Intl.DateTimeFormat {
+  let formatter = dateKeyFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
+    dateKeyFormatters.set(timeZone, formatter);
+  }
+  return formatter;
+}
+
 export function toDateKey(date: Date, timeZone: string): string {
-  return formatInTimeZone(date, timeZone, "yyyy-MM-dd");
+  // Cached formatter: this runs per session in every aggregation pass.
+  // Read parts explicitly so the key is order-proof across ICU versions.
+  const parts = dateKeyFormatter(timeZone).formatToParts(date);
+  let year = "";
+  let month = "";
+  let day = "";
+  for (const part of parts) {
+    if (part.type === "year") year = part.value;
+    else if (part.type === "month") month = part.value;
+    else if (part.type === "day") day = part.value;
+  }
+  return `${year.padStart(4, "0")}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
 }
 
 export function todayKey(timeZone: string, now: Date = new Date()): string {
   return toDateKey(now, timeZone);
+}
+
+const hourFormatters = new Map<string, Intl.DateTimeFormat>();
+
+/** Hour of day (0–23) in a zone, via a cached formatter (hot in rhythm stats). */
+export function hourInTimeZone(date: Date, timeZone: string): number {
+  let formatter = hourFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hour: "numeric",
+      hourCycle: "h23",
+    });
+    hourFormatters.set(timeZone, formatter);
+  }
+  return Number(formatter.format(date));
 }
 
 export function dateKeyToNoonUtc(key: string): Date {

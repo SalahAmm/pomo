@@ -92,8 +92,12 @@ export function PipRail({
             return (
               <span
                 key={index}
-                className="bg-signal animate-pop-in inline-block rounded-full"
-                style={{ width: px, height: px }}
+                className="bg-signal animate-pop-in inline-block"
+                style={{
+                  width: px,
+                  height: px,
+                  borderRadius: "46% 54% 52% 48% / 58% 50% 50% 42%",
+                }}
               />
             );
           }

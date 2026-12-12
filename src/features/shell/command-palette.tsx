@@ -19,6 +19,7 @@ import {
   SkipForward,
   Sun,
   Timer,
+  Trophy,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
@@ -111,6 +112,15 @@ export function CommandPalette({ data }: { data: ShellData }) {
               <Command.Item className={itemClass} value="focus timer" onSelect={() => go("/focus")}>
                 <Timer className="text-muted h-4 w-4" /> Focus
               </Command.Item>
+              {data.settings.leaderboardEnabled ? (
+                <Command.Item
+                  className={itemClass}
+                  value="leaderboard race bots rivals"
+                  onSelect={() => go("/leaderboard")}
+                >
+                  <Trophy className="text-muted h-4 w-4" /> Leaderboard
+                </Command.Item>
+              ) : null}
               <Command.Item
                 className={itemClass}
                 value="stats reports"

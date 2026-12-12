@@ -1,11 +1,17 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { loadTimerAction } from "./actions";
+import { activeAmbientPreset, startAmbient, stopAmbient } from "@/lib/ambient";
 import { playSound } from "@/lib/chime";
+import { getDesktopBridge, isMiniWindow } from "@/lib/desktop";
 import { isBreak, MODE_LABELS, type TimerSnapshotPayload } from "@/lib/domain";
+import { updateSettingsAction } from "@/features/settings/actions";
+import { broadcastCurrentTimer } from "@/features/settings/broadcast";
 import { formatClock } from "@/lib/format";
 import { remainingSeconds } from "./state-machine";
 import { useTimerStore } from "./store";
+import { subscribeTimerPayload } from "./sync";
 import { useTimerActions } from "./use-timer-actions";
 
 type WakeLockSentinelLike = { release: () => Promise<void> };
@@ -47,6 +53,102 @@ export function TimerProvider({
     return () => window.clearInterval(interval);
   }, [tick]);
 
+  // Keep the main and mini windows (and any other tabs) on the same payload:
+  // another window broadcasts after each successful server action.
+  useEffect(() => {
+    return subscribeTimerPayload((payload) => {
+      const store = useTimerStore.getState();
+      if (!store.pending) {
+        store.apply(payload);
+      }
+    });
+  }, []);
+
+  // The global click-through shortcut (Electron main) asks renderers to
+  // persist the new value so every window and the next launch agree.
+  useEffect(() => {
+    const bridge = getDesktopBridge();
+    if (!bridge?.onClickThroughChanged) {
+      return;
+    }
+    return bridge.onClickThroughChanged((enabled) => {
+      const store = useTimerStore.getState();
+      if (store.payload.settings.miniClickThrough === enabled) {
+        return;
+      }
+      void (async () => {
+        const result = await updateSettingsAction({
+          ...store.payload.settings,
+          miniClickThrough: enabled,
+        });
+        if (!result.ok) {
+          return;
+        }
+        const fresh = await broadcastCurrentTimer();
+        if (fresh) {
+          useTimerStore.getState().apply(fresh);
+        }
+      })();
+    });
+  }, []);
+
+  // Safety net for a missed broadcast: refetch from the server on focus.
+  useEffect(() => {
+    function onFocus() {
+      const store = useTimerStore.getState();
+      if (store.pending) {
+        return;
+      }
+      void loadTimerAction().then((result) => {
+        if (result.ok && !useTimerStore.getState().pending) {
+          useTimerStore.getState().apply(result.data);
+        }
+      });
+    }
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, []);
+
+  // Return to idle (after finalize/reset/skip) dismisses the pop-out.
+  const previousStatus = useRef(machine.status);
+  useEffect(() => {
+    if (previousStatus.current !== "idle" && machine.status === "idle") {
+      getDesktopBridge()?.hideMini();
+    }
+    previousStatus.current = machine.status;
+  }, [machine.status]);
+
+  // Ambient sound follows the session in the main window only (the mini
+  // window stays silent, like the chime): fade in while running, out on
+  // pause/finish; breaks only when the setting allows.
+  useEffect(() => {
+    if (isMiniWindow()) {
+      return;
+    }
+    const inBreak = machine.mode !== "focus";
+    const shouldPlay =
+      settings.soundEnabled &&
+      settings.ambientPreset !== "none" &&
+      machine.status === "running" &&
+      (!inBreak || settings.ambientDuringBreaks);
+    if (shouldPlay) {
+      startAmbient(settings.ambientPreset, settings.ambientVolume);
+    } else if (activeAmbientPreset() !== "none") {
+      stopAmbient();
+    }
+  }, [
+    machine.mode,
+    machine.status,
+    settings.ambientDuringBreaks,
+    settings.ambientPreset,
+    settings.ambientVolume,
+    settings.soundEnabled,
+  ]);
+
+  useEffect(() => {
+    return () => stopAmbient();
+  }, []);
+
   useEffect(() => {
     if (
       machine.status === "running" &&
@@ -61,6 +163,11 @@ export function TimerProvider({
   }, [machine, now, actions]);
 
   useEffect(() => {
+    // Only the main window plays the chime; the mini window stays silent so
+    // the two Electron windows never double-ring.
+    if (isMiniWindow()) {
+      return;
+    }
     const running = machine.status === "running";
     if (
       wasRunning.current &&

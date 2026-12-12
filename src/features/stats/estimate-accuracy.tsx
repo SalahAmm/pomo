@@ -1,4 +1,4 @@
-import { AnimatedBar } from "@/components/motion/animated-bar";
+import { CalibrationDial } from "@/components/scenes/calibration-dial";
 import { formatPercent } from "@/lib/format";
 import type { EstimateAccuracy, TaskStat } from "./aggregate";
 
@@ -23,7 +23,8 @@ export function EstimateAccuracyPanel({
 
   return (
     <div>
-      <div className="flex items-end justify-between gap-4">
+      <div className="flex flex-wrap items-center gap-6">
+        <CalibrationDial accuracy={accuracy.accuracy} />
         <div>
           <p className="text-ink font-serif text-[clamp(2.4rem,4vw,3.4rem)] leading-none tracking-[-0.03em]">
             {formatPercent(accuracy.accuracy)}
@@ -31,28 +32,14 @@ export function EstimateAccuracyPanel({
           <p className="text-muted mt-2 text-[11px]">
             {accuracy.onTarget} of {accuracy.tasksWithEstimate} tasks within 20% of estimate
           </p>
-        </div>
-        <div className="text-right">
-          <p className="tabular text-ink-soft text-[12px]">{accuracy.planned} planned</p>
-          <p className="tabular text-ink-soft mt-1 text-[12px]">{accuracy.actual} actual</p>
-          <p
-            className={
-              delta > 0
-                ? "tabular text-warning mt-1 text-[10px]"
-                : "tabular text-positive mt-1 text-[10px]"
-            }
-          >
-            {delta > 0 ? `+${delta} over` : delta < 0 ? `${delta} under` : "On target"}
+          <p className="tabular text-ink-soft mt-2 text-[12px]">
+            {accuracy.planned} planned · {accuracy.actual} actual{" "}
+            <span className={delta > 0 ? "text-warning" : "text-positive"}>
+              {delta > 0 ? `+${delta} over` : delta < 0 ? `${delta} under` : "On target"}
+            </span>
           </p>
         </div>
       </div>
-
-      <AnimatedBar
-        value={Math.min(1, accuracy.accuracy)}
-        label={`${formatPercent(accuracy.accuracy)} estimate accuracy`}
-        trackClassName="bg-hairline/70 mt-4 h-1.5 overflow-hidden rounded-full"
-        className="bg-signal rounded-full"
-      />
 
       {overruns.length > 0 ? (
         <div className="border-hairline mt-5 border-t pt-4">

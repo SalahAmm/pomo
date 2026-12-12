@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import type { StatsPeriod } from "@/lib/domain";
 import { formatHoursShort, formatMinutes } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { DayArc } from "@/components/scenes/day-arc";
 import type { ChartPoint } from "./aggregate";
 
 function defaultIndex(points: ChartPoint[]): number {
@@ -75,7 +76,13 @@ export function FocusChart({
         ) : null}
       </div>
 
-      <div className="relative mt-5 h-48">
+      {period === "day" ? (
+        <div className="mt-4">
+          <DayArc points={points} />
+        </div>
+      ) : null}
+
+      <div className={`relative mt-5 ${period === "day" ? "h-32" : "h-48"}`}>
         {goalPercent !== null ? (
           <div
             className="border-hairline-strong pointer-events-none absolute inset-x-0 z-10 border-t border-dashed"
@@ -131,18 +138,22 @@ export function FocusChart({
                 }`}
                 className="group flex h-full flex-1 cursor-pointer items-end rounded-t-[2px] focus-visible:outline-offset-2"
               >
-                <span
-                  className={cn(
-                    "relative w-full rounded-t-[2px] transition-[height,background-color] duration-500 ease-[var(--ease-signal)]",
-                    point.isFuture
-                      ? "bg-surface-3"
-                      : index === selected
-                        ? "bg-signal"
-                        : "bg-signal/65 group-hover:bg-signal/85",
-                    height === 0 && "bg-hairline",
-                  )}
-                  style={{ height: `${height}%` }}
-                >
+                <span className="relative block w-full" style={{ height: `${height}%` }}>
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "absolute inset-0 block transition-[background-color] duration-500 ease-[var(--ease-signal)]",
+                      point.isFuture
+                        ? "bg-surface-3"
+                        : index === selected
+                          ? "bg-signal"
+                          : "bg-signal/65 group-hover:bg-signal/85",
+                      height === 0 && "bg-hairline",
+                    )}
+                    style={{
+                      clipPath: height > 0 ? "polygon(0 100%, 50% 4%, 100% 100%)" : undefined,
+                    }}
+                  />
                   {point.focusSeconds > 0 ? (
                     <span
                       aria-hidden="true"

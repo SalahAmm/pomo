@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { AppShell } from "@/features/shell/app-shell";
 import { getShellData } from "@/features/shell/data";
 import { ThemeProvider } from "@/features/shell/theme-provider";
+import { PALETTE_INIT_SCRIPT } from "@/features/shell/theme-palettes";
 import { TimerProvider } from "@/features/timer/timer-provider";
 import "./globals.css";
 
@@ -52,6 +53,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       }`}
     >
       <body className="bg-ground text-ink min-h-dvh antialiased">
+        <script dangerouslySetInnerHTML={{ __html: PALETTE_INIT_SCRIPT }} />
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

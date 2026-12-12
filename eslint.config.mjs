@@ -17,8 +17,18 @@ const eslintConfig = defineConfig([
     "test-results/**",
     "drizzle/**",
     ".data/**",
+    ".cache/**",
     ".scratch/**",
+    "dist-desktop/**",
+    "desktop-build/**",
   ]),
+  // Electron main/preload run as plain CommonJS outside the Next build.
+  {
+    files: ["desktop/**/*.cjs"],
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+    },
+  },
 ]);
 
 export default eslintConfig;

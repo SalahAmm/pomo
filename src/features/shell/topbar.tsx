@@ -16,13 +16,14 @@ const TITLES: Record<string, string> = {
   "/": "Today",
   "/tasks": "Tasks",
   "/focus": "Focus",
+  "/leaderboard": "Leaderboard",
   "/stats": "Stats",
   "/settings": "Settings",
 };
 
 export function TopBar({ streak }: { streak: StreakSummary }) {
   const pathname = usePathname();
-  const title = TITLES[pathname] ?? "Pomo";
+  const title = pathname.startsWith("/leaderboard") ? "Leaderboard" : (TITLES[pathname] ?? "Pomo");
   const { openCreate } = useTaskEditor();
 
   function openCommand() {

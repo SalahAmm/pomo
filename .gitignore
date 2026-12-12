@@ -24,12 +24,19 @@
 # scratch
 /.scratch/
 
+# local build cache (kept on this drive, out of git)
+/.cache/
+
 # taste-skill artifacts
 /.taste-skill/
 
 # next.js
 /.next/
 /out/
+
+# electron packaging
+/dist-desktop/
+/desktop-build/
 
 # production
 /build

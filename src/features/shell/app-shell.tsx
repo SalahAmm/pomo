@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
+import { usePathname } from "next/navigation";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { TaskEditorProvider } from "@/features/tasks/task-editor-provider";
@@ -12,6 +13,14 @@ import { Sidebar } from "./sidebar";
 import { TopBar } from "./topbar";
 
 export function AppShell({ data, children }: { data: ShellData; children: React.ReactNode }) {
+  const pathname = usePathname();
+
+  // The Electron pop-out loads in its own always-on-top window: render the
+  // bare page (motion settings still apply) with no sidebar/topbar chrome.
+  if (pathname === "/mini-timer") {
+    return <MotionProvider reducedMotion={data.settings.reduceMotion}>{children}</MotionProvider>;
+  }
+
   return (
     <TooltipProvider delayDuration={300}>
       <MotionProvider reducedMotion={data.settings.reduceMotion}>
@@ -41,7 +50,7 @@ export function AppShell({ data, children }: { data: ShellData; children: React.
               </main>
             </div>
           </div>
-          <MobileNav />
+          <MobileNav leaderboardEnabled={data.settings.leaderboardEnabled} />
           <CommandPalette data={data} />
           <Onboarding onboarded={data.onboarded} />
         </TaskEditorProvider>

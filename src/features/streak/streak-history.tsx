@@ -56,7 +56,7 @@ function dayTitle(day: StreakHistoryDay, goalMinutes: number): string {
     return `${date} · Upcoming`;
   }
   if (day.focusSeconds <= 0) {
-    return `${date} · No completed focus`;
+    return day.rescuedDay ? `${date} · Rescued day` : `${date} · No completed focus`;
   }
   const pieces = [
     date,
@@ -140,7 +140,11 @@ export function StreakHistory({
                                 title={dayTitle(day, dailyGoalMinutes)}
                                 className={cn(
                                   "h-2.5 w-2.5 rounded-[2px] transition-colors",
-                                  day.isFuture ? "bg-transparent" : heatClass,
+                                  day.isFuture
+                                    ? "bg-transparent"
+                                    : day.rescuedDay && level === 0
+                                      ? "bg-positive-soft ring-positive/40 ring-1"
+                                      : heatClass,
                                   day.isToday &&
                                     "ring-ink/60 ring-offset-surface ring-1 ring-offset-1",
                                   !day.isFuture && "hover:ring-ink/40 hover:ring-1",
@@ -202,7 +206,9 @@ export function StreakHistory({
                         }`
                       : day.active
                         ? "Completed focus"
-                        : "No completed focus"}
+                        : day.rescuedDay
+                          ? "Rescued day"
+                          : "No completed focus"}
                 </td>
               ))}
             </tr>

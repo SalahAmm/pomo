@@ -1,20 +1,21 @@
 import type { Metadata } from "next";
-import { StreakOverview } from "@/features/streak/streak-overview";
-import { StatsOverview } from "@/features/stats/overview";
+import { connection } from "next/server";
+import { StatsShell } from "@/features/stats/stats-shell";
 import { parseStatsParams } from "@/features/stats/periods";
-import { StatsPlanning } from "@/features/stats/planning";
-import { getStatsData } from "@/features/stats/service";
-import { StatsViewTabs } from "@/features/stats/stats-controls";
-import { StatsTrends } from "@/features/stats/trends";
+import { getStatsDataset } from "@/features/stats/service";
+import { StreakOverview } from "@/features/streak/streak-overview";
+import { buildStreakSummary } from "@/features/streak/streak";
 
 export const metadata: Metadata = {
   title: "Stats",
 };
 
 export default async function StatsPage(props: PageProps<"/stats">) {
+  await connection();
   const params = await props.searchParams;
   const { period, view, requestedDateKey } = parseStatsParams(params);
-  const data = await getStatsData({ period, view, dateKey: requestedDateKey });
+  const dataset = await getStatsDataset();
+  const streak = buildStreakSummary(dataset.sessions, dataset.settings.timeZone, dataset.today);
 
   return (
     <div className="pb-4">
@@ -28,12 +29,14 @@ export default async function StatsPage(props: PageProps<"/stats">) {
         </p>
       </header>
 
-      <StreakOverview streak={data.streak} className="mt-6" />
-      <StatsViewTabs view={data.view} range={data.range} />
-
-      {data.view === "overview" ? <StatsOverview data={data} /> : null}
-      {data.view === "trends" ? <StatsTrends data={data} /> : null}
-      {data.view === "planning" ? <StatsPlanning data={data} /> : null}
+      <StreakOverview streak={streak} className="mt-6" />
+      <StatsShell
+        dataset={dataset}
+        streak={streak}
+        initialPeriod={period}
+        initialView={view}
+        initialDateKey={requestedDateKey}
+      />
     </div>
   );
 }

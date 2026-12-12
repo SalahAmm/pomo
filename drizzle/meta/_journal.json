@@ -15,6 +15,41 @@
       "when": 1794304726128,
       "tag": "0001_naive_gressill",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796913521606,
+      "tag": "0002_overrated_firebird",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797075778525,
+      "tag": "0003_empty_lord_hawal",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797078798778,
+      "tag": "0004_cooing_maverick",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797084658454,
+      "tag": "0005_faulty_la_nuit",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797087117669,
+      "tag": "0006_happy_omega_red",
+      "breakpoints": true
     }
   ]
 }

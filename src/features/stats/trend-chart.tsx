@@ -20,6 +20,7 @@ export function TrendChart({ weeks }: { weeks: WeekPoint[] }) {
     if (!best || week.focusSeconds > best.focusSeconds) return week;
     return best;
   }, null);
+  const bestIndex = bestWeek ? weeks.indexOf(bestWeek) : -1;
   const maxSeconds = Math.max(1, ...weeks.map((week) => week.focusSeconds));
   const x = scalePoint<number>()
     .domain(weeks.map((_, index) => index))
@@ -74,6 +75,12 @@ export function TrendChart({ weeks }: { weeks: WeekPoint[] }) {
               strokeDasharray={fraction === 0 ? undefined : "3 6"}
             />
           ))}
+          <path
+            d="M8,150 L90,128 L170,140 L255,108 L340,132 L425,100 L510,124 L632,112 L632,168 L8,168 Z"
+            fill="var(--surface-3)"
+            opacity="0.55"
+            aria-hidden="true"
+          />
           <m.path
             d={areaPath}
             fill="var(--signal)"
@@ -103,6 +110,19 @@ export function TrendChart({ weeks }: { weeks: WeekPoint[] }) {
               fill={week.focusSeconds > 0 ? "var(--signal)" : "var(--hairline-strong)"}
             />
           ))}
+          {bestWeek && bestIndex >= 0 ? (
+            <g aria-hidden="true">
+              <path
+                d={`M${x(bestIndex) ?? 0} ${y(bestWeek.focusSeconds)} v-12`}
+                stroke="var(--ink)"
+                strokeWidth="2"
+              />
+              <path
+                d={`M${x(bestIndex) ?? 0} ${y(bestWeek.focusSeconds) - 12} l14 4.5 -14 4.5 Z`}
+                fill="var(--signal)"
+              />
+            </g>
+          ) : null}
         </svg>
 
         {totalSeconds === 0 ? (

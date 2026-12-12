@@ -7,6 +7,8 @@ import { StreakStage } from "@/features/streak/streak-stage";
 import { getTodayData } from "@/features/today/service";
 import { TodaySessions } from "@/features/today/today-sessions";
 import { TodayStats } from "@/features/today/today-stats";
+import { RaceCard } from "@/features/leaderboard/race-card";
+import { getTodayRace } from "@/features/leaderboard/service";
 import { TodayTimerCard } from "@/features/today/today-timer-card";
 import { NewTaskButton } from "@/features/tasks/new-task-button";
 import { QuickAdd } from "@/features/tasks/quick-add";
@@ -19,7 +21,7 @@ export const metadata: Metadata = {
 };
 
 export default async function TodayPage() {
-  const data = await getTodayData();
+  const [data, race] = await Promise.all([getTodayData(), getTodayRace()]);
   const { settings, today, now, tasks, summary, streak, completedToday } = data;
 
   const hour = Number(formatInTimeZone(now, settings.timeZone, "H"));
@@ -53,6 +55,8 @@ export default async function TodayPage() {
       </header>
 
       <StreakStage streak={streak} className="mt-8" />
+
+      <RaceCard race={race} />
 
       <section className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)]">
         <TodayTimerCard streak={streak} today={today} timeZone={settings.timeZone} />

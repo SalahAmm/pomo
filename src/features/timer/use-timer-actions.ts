@@ -5,10 +5,12 @@ import { toast } from "sonner";
 import { dispatchFocusCompleted } from "@/features/streak/moment-event";
 import type { ActionResult } from "@/lib/action-result";
 import { primeAudio } from "@/lib/chime";
+import { getDesktopBridge } from "@/lib/desktop";
 import { durationForMode, type TimerMode, type TimerSnapshotPayload } from "@/lib/domain";
 import * as timerActions from "./actions";
 import { reduceTimer } from "./state-machine";
 import { useTimerStore } from "./store";
+import { broadcastTimerPayload } from "./sync";
 
 type FinalizeAction = "complete" | "abandon" | "skip";
 
@@ -28,6 +30,7 @@ async function perform(
     const result = await request();
     if (result.ok) {
       store.apply(result.data);
+      broadcastTimerPayload(result.data);
       return true;
     }
     store.hydrate(previous);
@@ -46,14 +49,14 @@ async function perform(
 }
 
 export function useTimerActions() {
-  const start = useCallback((mode: TimerMode, taskId: string | null) => {
+  const start = useCallback(async (mode: TimerMode, taskId: string | null) => {
     primeAudio();
     const store = useTimerStore.getState();
     const machine = store.machine;
     const settings = store.payload.settings;
     const now = Date.now() + store.offsetMs;
     const nextTaskId = mode === "focus" ? taskId : (taskId ?? machine.taskId);
-    return perform(
+    const ok = await perform(
       () => {
         useTimerStore.getState().setMachine(
           reduceTimer(machine, {
@@ -68,6 +71,10 @@ export function useTimerActions() {
       },
       () => timerActions.startTimerAction({ mode, taskId }),
     );
+    if (ok && settings.popOutOnStart) {
+      getDesktopBridge()?.showMini();
+    }
+    return ok;
   }, []);
 
   const pause = useCallback(() => {
@@ -82,16 +89,21 @@ export function useTimerActions() {
     );
   }, []);
 
-  const resume = useCallback(() => {
+  const resume = useCallback(async () => {
     const store = useTimerStore.getState();
     const machine = store.machine;
     const now = Date.now() + store.offsetMs;
-    return perform(
+    const popOutOnStart = store.payload.settings.popOutOnStart;
+    const ok = await perform(
       () => {
         useTimerStore.getState().setMachine(reduceTimer(machine, { type: "RESUME", now }));
       },
       () => timerActions.resumeTimerAction(),
     );
+    if (ok && popOutOnStart) {
+      getDesktopBridge()?.showMini();
+    }
+    return ok;
   }, []);
 
   const finish = useCallback(() => {

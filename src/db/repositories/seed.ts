@@ -1,7 +1,23 @@
 import { addDaysToKey, todayKey } from "@/lib/dates";
 import { newId } from "@/lib/ids";
 import type { Database } from "../client";
-import { appMeta, focusSessions, projects, settings, subtasks, tasks, timerState } from "../schema";
+import {
+  appMeta,
+  botDayStats,
+  botMemories,
+  botRelationships,
+  bots,
+  chatMessages,
+  chatQueue,
+  focusSessions,
+  friendships,
+  projects,
+  settings,
+  squads,
+  subtasks,
+  tasks,
+  timerState,
+} from "../schema";
 
 export async function seedExampleData(db: Database, timeZone: string): Promise<void> {
   const today = todayKey(timeZone);
@@ -85,6 +101,14 @@ export async function seedExampleData(db: Database, timeZone: string): Promise<v
 }
 
 export async function resetAllData(db: Database): Promise<void> {
+  await db.delete(chatQueue);
+  await db.delete(chatMessages);
+  await db.delete(botMemories);
+  await db.delete(botRelationships);
+  await db.delete(friendships);
+  await db.delete(botDayStats);
+  await db.delete(bots);
+  await db.delete(squads);
   await db.delete(timerState);
   await db.delete(focusSessions);
   await db.delete(subtasks);

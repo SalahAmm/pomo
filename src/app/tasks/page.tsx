@@ -7,6 +7,7 @@ import { TaskGroups } from "@/features/tasks/task-groups";
 import { NewTaskButton } from "@/features/tasks/new-task-button";
 import { QuickAdd } from "@/features/tasks/quick-add";
 import { TasksToolbar } from "@/features/tasks/tasks-toolbar";
+import { TerrainBand } from "@/components/scenes/terrain";
 
 export const metadata: Metadata = {
   title: "Tasks",
@@ -81,7 +82,9 @@ export default async function TasksPage(props: PageProps<"/tasks">) {
         <NewTaskButton projectId={projectId ?? null} />
       </header>
 
-      <div className="mt-7">
+      <TerrainBand className="mt-2 h-12 opacity-80" />
+
+      <div className="mt-2">
         <TasksToolbar
           view={view}
           search={search}

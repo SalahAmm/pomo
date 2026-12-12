@@ -13,6 +13,8 @@ import {
   Settings,
   Sun,
   Timer,
+  Trophy,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -21,6 +23,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SQUAD_DEFINITIONS } from "@/features/leaderboard/bots";
+import { EmberCharacter } from "@/components/scenes/ember-character";
+import { TerrainBand } from "@/components/scenes/terrain";
 import { streakMilestoneProgress } from "@/features/streak/streak";
 import { archiveProjectAction } from "@/features/tasks/actions";
 import { TimerDock } from "@/features/timer/timer-dock";
@@ -33,6 +38,8 @@ const NAV = [
   { href: "/", label: "Today", icon: Sun },
   { href: "/tasks", label: "Tasks", icon: CheckSquare },
   { href: "/focus", label: "Focus", icon: Timer },
+  { href: "/leaderboard", label: "Leaderboard", icon: Trophy },
+  { href: "/leaderboard/groups", label: "Groups", icon: Users },
   { href: "/stats", label: "Stats", icon: BarChart3 },
   { href: "/settings", label: "Settings", icon: Settings },
 ] as const;
@@ -40,6 +47,9 @@ const NAV = [
 function isActive(pathname: string, href: string): boolean {
   if (href === "/") {
     return pathname === "/";
+  }
+  if (href === "/leaderboard" && pathname.startsWith("/leaderboard/groups")) {
+    return false;
   }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -49,13 +59,14 @@ export function Sidebar({ data }: { data: ShellData }) {
   const searchParams = useSearchParams();
   const activeProject = searchParams.get("project");
   const milestone = streakMilestoneProgress(data.streak.current);
+  const navItems = data.settings.leaderboardEnabled
+    ? NAV
+    : NAV.filter((item) => item.href !== "/leaderboard" && item.href !== "/leaderboard/groups");
 
   return (
     <aside className="border-hairline bg-ground sticky top-0 hidden h-dvh shrink-0 flex-col border-r px-3.5 py-5 lg:flex">
       <Link href="/" className="flex items-center gap-2.5 px-1">
-        <span className="bg-signal text-signal-on grid h-7 w-7 place-items-center rounded-xs">
-          <Timer className="h-4 w-4" />
-        </span>
+        <EmberCharacter mood="idle" className="h-9 w-9 shrink-0" />
         <span className="text-ink font-serif text-[27px] leading-none tracking-[-0.02em]">
           Pomo
         </span>
@@ -63,7 +74,7 @@ export function Sidebar({ data }: { data: ShellData }) {
       <p className="micro-label text-muted mt-2.5 px-1">One focus a day.</p>
 
       <nav className="mt-7 space-y-0.5" aria-label="Primary">
-        {NAV.map((item) => {
+        {navItems.map((item) => {
           const active = isActive(pathname, item.href);
           const Icon = item.icon;
           return (
@@ -136,6 +147,40 @@ export function Sidebar({ data }: { data: ShellData }) {
         </p>
       </Link>
 
+      {data.settings.leaderboardEnabled ? (
+        <nav aria-label="Squads" className="mt-6 shrink-0">
+          <p className="micro-label text-muted px-1">Squads</p>
+          <ul className="mt-1.5 space-y-0.5">
+            {SQUAD_DEFINITIONS.map((squad) => {
+              const active = pathname === `/leaderboard/groups/${squad.slug}`;
+              return (
+                <li key={squad.slug}>
+                  <Link
+                    href={`/leaderboard/groups/${squad.slug}`}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex h-8 items-center gap-2.5 rounded-sm px-2.5 text-[12.5px] transition-colors ${
+                      active
+                        ? "bg-surface-2 text-ink font-medium"
+                        : "text-muted hover:bg-surface-2/60 hover:text-ink"
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: squad.color }}
+                    />
+                    <span className="truncate">{squad.name}</span>
+                    <span className="text-ink-soft tabular ml-auto text-[10px]">
+                      {squad.requiredHours}h+
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      ) : null}
+
       <div className="mt-7 flex min-h-0 flex-1 flex-col">
         <div className="flex items-center justify-between px-1">
           <span className="micro-label text-muted">Projects</span>
@@ -168,7 +213,8 @@ export function Sidebar({ data }: { data: ShellData }) {
         </div>
       </div>
 
-      <div className="pt-4">
+      <TerrainBand className="mt-4 h-12 shrink-0 opacity-80" />
+      <div className="pt-3">
         <TimerDock />
       </div>
       <div className="text-muted mt-3 flex items-center justify-between px-1 text-[10px]">

@@ -1,5 +1,6 @@
 export * from "./app-meta";
 export * from "./focus-sessions";
+export * from "./leaderboard";
 export * from "./projects";
 export * from "./seed";
 export * from "./settings";

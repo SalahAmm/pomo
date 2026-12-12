@@ -1,3 +1,4 @@
+import { TerrainBand } from "@/components/scenes/terrain";
 import { formatMonthDay } from "@/lib/dates";
 import { formatMinutes } from "@/lib/format";
 import type { PersonalRecords } from "./aggregate";
@@ -37,16 +38,19 @@ export function PersonalRecordsPanel({ records }: { records: PersonalRecords }) 
   ];
 
   return (
-    <dl className="grid grid-cols-2 gap-x-4 gap-y-6">
-      {items.map((item) => (
-        <div key={item.label}>
-          <dt className="micro-label text-muted-2">{item.label}</dt>
-          <dd className="text-ink mt-2 font-serif text-[clamp(1.5rem,3vw,2rem)] leading-none tracking-[-0.03em]">
-            {item.value}
-          </dd>
-          <dd className="text-muted mt-2 text-[10px] leading-relaxed">{item.note}</dd>
-        </div>
-      ))}
-    </dl>
+    <div>
+      <TerrainBand className="mb-4 h-10" />
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-6">
+        {items.map((item) => (
+          <div key={item.label}>
+            <dt className="micro-label text-muted-2">{item.label}</dt>
+            <dd className="text-ink mt-2 font-serif text-[clamp(1.5rem,3vw,2rem)] leading-none tracking-[-0.03em]">
+              {item.value}
+            </dd>
+            <dd className="text-muted mt-2 text-[10px] leading-relaxed">{item.note}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }

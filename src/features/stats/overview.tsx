@@ -2,13 +2,19 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { DaySessions } from "./day-sessions";
 import { FocusChart } from "./focus-chart";
-import type { StatsData } from "./service";
+import type { StatsData } from "./compute";
 import { PeriodHero } from "./period-hero";
 import { ProjectBreakdown } from "./project-breakdown";
-import { StatsPeriodControls } from "./stats-controls";
+import { StatsPeriodControls, type StatsControlHandlers } from "./stats-controls";
 import { WeekdayRhythm } from "./weekday-rhythm";
 
-export function StatsOverview({ data }: { data: StatsData }) {
+export function StatsOverview({
+  data,
+  controls,
+}: {
+  data: StatsData;
+  controls: Pick<StatsControlHandlers, "onPeriodChange" | "onDateChange" | "onToday">;
+}) {
   const { summary, settings } = data;
 
   return (
@@ -24,7 +30,7 @@ export function StatsOverview({ data }: { data: StatsData }) {
             </p>
             <p className="text-muted mt-1 text-[10px]">{data.range.headerLabel}</p>
           </div>
-          <StatsPeriodControls range={data.range} view={data.view} />
+          <StatsPeriodControls range={data.range} {...controls} />
         </div>
 
         <div className="mt-5">

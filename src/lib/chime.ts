@@ -2,7 +2,7 @@ import type { SoundId } from "./domain";
 
 let context: AudioContext | null = null;
 
-function audioContext(): AudioContext | null {
+export function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined") {
     return null;
   }
@@ -20,7 +20,7 @@ function audioContext(): AudioContext | null {
 }
 
 export function primeAudio(): void {
-  const ctx = audioContext();
+  const ctx = getAudioContext();
   if (ctx && ctx.state === "suspended") {
     void ctx.resume();
   }
@@ -116,7 +116,7 @@ function playPattern(ctx: AudioContext, sound: SoundId, start: number, level: nu
 }
 
 export function playSound(sound: SoundId, volume: number): void {
-  const ctx = audioContext();
+  const ctx = getAudioContext();
   if (!ctx) {
     return;
   }
