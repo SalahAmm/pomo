@@ -84,6 +84,10 @@ export function BotAvatar({
 
 interface RowProps {
   rank: number;
+  /** Positive = climbed since the previous tick (drives the arrow). */
+  rankDelta?: number | null;
+  /** 0–1 progress through the current focus block, when studying now. */
+  blockProgress?: number | null;
   name: string;
   slug?: string;
   detail: string;
@@ -98,6 +102,8 @@ interface RowProps {
 
 export function LeaderboardRow({
   rank,
+  rankDelta,
+  blockProgress,
   name,
   slug,
   detail,
@@ -110,10 +116,30 @@ export function LeaderboardRow({
   onSelect,
 }: RowProps) {
   const percent = Math.min(100, Math.max(0, (seconds / maxSeconds) * 100));
+  const blockPercent =
+    blockProgress !== null && blockProgress !== undefined
+      ? Math.min(100, Math.max(0, blockProgress * 100))
+      : null;
   const content = (
     <>
-      <span className="text-muted tabular w-7 shrink-0 text-right font-serif text-[15px]">
+      <span className="text-muted tabular w-9 shrink-0 text-right font-serif text-[15px]">
         {rank}
+        {rankDelta !== null && rankDelta !== undefined && rankDelta !== 0 ? (
+          <span
+            aria-hidden="true"
+            className={cn(
+              "ml-0.5 align-middle font-sans text-[9px]",
+              rankDelta > 0 ? "text-positive" : "text-signal-strong",
+            )}
+          >
+            {rankDelta > 0 ? "▲" : "▼"}
+          </span>
+        ) : null}
+        {rankDelta !== null && rankDelta !== undefined && rankDelta !== 0 ? (
+          <span className="sr-only">
+            {rankDelta > 0 ? `up ${rankDelta}` : `down ${-rankDelta}`}
+          </span>
+        ) : null}
       </span>
       {isYou ? (
         <span
@@ -153,6 +179,20 @@ export function LeaderboardRow({
             }}
           />
         </span>
+        {blockPercent !== null ? (
+          <span
+            aria-hidden="true"
+            className="bg-surface-3 mt-1 block h-0.5 overflow-hidden rounded-full"
+          >
+            <span
+              className="block h-full rounded-full transition-[width] duration-700"
+              style={{
+                width: `${blockPercent}%`,
+                backgroundColor: isYou ? "var(--signal)" : color,
+              }}
+            />
+          </span>
+        ) : null}
       </span>
       <span className="hidden w-40 shrink-0 text-right text-[11px] md:block">
         <span

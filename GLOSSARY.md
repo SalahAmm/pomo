@@ -19,8 +19,10 @@ Terms used in Pomo's code, UI, and docs.
 - **Cycle position** - completed focus sessions since the last long break. Reaching the interval selects a long break.
 - **Timer state** - the persisted snapshot: mode, status (`idle`, `running`, `paused`, `finished`), task, cycle position, and timestamps.
 - **Today key** - the local calendar date in the configured time zone, formatted `yyyy-MM-dd`. "Today" in the app is derived from this, not the browser's UTC date.
-- **Streak** - consecutive local calendar days with at least one completed focus session. Only the first completed focus of a day extends it; a missed day is a strict reset. Streaks are global and all-time, never filtered by Stats period controls.
-- **Streak day** - one local calendar day classified as `active`, `missed`, or `pending` for streak display.
+- **Streak** - consecutive local calendar days with at least one completed focus session, or covered by a rescue token. Only the first completed focus of a day extends it; a missed day resets the run unless a rescue covers it. Streaks are global and all-time, never filtered by Stats period controls.
+- **Rescue token** - earned on every 7th completed day (at most one held) and auto-spent on a past missed day. Derived from session history, never stored.
+- **Rescued day** - a missed local calendar day covered by a rescue token, shown distinctly in the trail and heatmap. Never counted as active.
+- **Streak day** - one local calendar day classified as `active`, `rescued`, `missed`, or `pending` for streak display.
 - **Streak history** - the 52-week heatmap of active, missed, and future days.
 - **Milestone** - a streak length worth celebrating: 3, 7, 14, 30, 60, 100, or 365 days.
 - **Completion moment** - the inline kept or milestone animation shown after the first completed focus of the current local day. It never replays on load.

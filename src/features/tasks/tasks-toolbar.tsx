@@ -28,6 +28,9 @@ export interface TasksToolbarProps {
     all: number;
     completed: number;
   };
+  projects: { id: string; name: string; color: string }[];
+  projectCounts: Record<string, number>;
+  inboxCount: number;
 }
 
 function buildHref(view: TaskView, projectParam: string | null, search: string): string {
@@ -52,6 +55,9 @@ export function TasksToolbar({
   projectName,
   projectColor,
   counts,
+  projects,
+  projectCounts,
+  inboxCount,
 }: TasksToolbarProps) {
   const router = useRouter();
   const [confirmClearProject, setConfirmClearProject] = useState(false);
@@ -117,6 +123,29 @@ export function TasksToolbar({
         </form>
       </div>
 
+      <nav
+        aria-label="Projects"
+        className="mt-3 flex gap-1.5 overflow-x-auto pb-1 whitespace-nowrap lg:hidden"
+      >
+        <ProjectChip href={buildHref(view, null, search)} active={!projectParam} label="All" />
+        <ProjectChip
+          href={buildHref(view, "inbox", search)}
+          active={projectParam === "inbox"}
+          label="Inbox"
+          count={inboxCount}
+        />
+        {projects.map((project) => (
+          <ProjectChip
+            key={project.id}
+            href={buildHref(view, project.id, search)}
+            active={projectParam === project.id}
+            label={project.name}
+            color={project.color}
+            count={projectCounts[project.id] ?? 0}
+          />
+        ))}
+      </nav>
+
       {projectParam ? (
         <div className="mt-3 flex items-center gap-2 text-[12px]">
           <span
@@ -147,5 +176,46 @@ export function TasksToolbar({
         }}
       />
     </div>
+  );
+}
+
+function ProjectChip({
+  href,
+  active,
+  label,
+  color,
+  count,
+}: {
+  href: string;
+  active: boolean;
+  label: string;
+  color?: string;
+  count?: number;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-medium transition-colors",
+        active
+          ? "border-ink bg-ink text-ground"
+          : "border-hairline bg-surface text-muted hover:text-ink",
+      )}
+    >
+      {color ? (
+        <span
+          aria-hidden="true"
+          className="h-2 w-2 shrink-0 rounded-full"
+          style={{ backgroundColor: color }}
+        />
+      ) : null}
+      {label}
+      {count !== undefined && count > 0 ? (
+        <span className={cn("tabular text-[10px]", active ? "text-ground/70" : "text-muted-2")}>
+          {count}
+        </span>
+      ) : null}
+    </Link>
   );
 }

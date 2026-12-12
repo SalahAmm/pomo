@@ -1,5 +1,5 @@
 import type { BotDayStat, BotPersonality } from "@/lib/domain";
-import { addDaysToKey, eachDayKey } from "@/lib/dates";
+import { addDaysToKey, eachDayKey, startOfWeekKey, weekdayIndexForKey } from "@/lib/dates";
 import type { BotHistoryDay, BotProfileSummary } from "./types";
 
 /**
@@ -99,6 +99,13 @@ export function summarizeBot(input: SummarizeInput): BotProfileSummary {
 
   return {
     goalsTop: [],
+    insights: buildInsights(completed, streakDays),
+    daysRecorded: completed.length,
+    weekSeconds:
+      completed
+        .filter((d) => d.dateKey >= startOfWeekKey(todayKey, 1))
+        .reduce((sum, d) => sum + d.totalSeconds, 0) + todayLiveSeconds,
+    todayLiveSeconds,
     avg7Seconds: averageOfLast(7),
     avg30Seconds: averageOfLast(30),
     avg90Seconds: averageOfLast(90),
@@ -111,4 +118,66 @@ export function summarizeBot(input: SummarizeInput): BotProfileSummary {
     last14: last14Keys.map(toHistoryDay),
     recent,
   };
+}
+
+const WEEKDAY_NAMES = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+
+/**
+ * Human-readable reads on recorded form: best weekday and current momentum.
+ * Pure functions of the stored day rows — no extra generation involved.
+ */
+function buildInsights(completed: BotDayStat[], streakDays: number): string[] {
+  const insights: string[] = [];
+  if (completed.length === 0) return insights;
+
+  const overallAvg = completed.reduce((sum, d) => sum + d.totalSeconds, 0) / completed.length;
+
+  if (completed.length >= 5) {
+    const byWeekday = new Map<number, { sum: number; count: number }>();
+    for (const day of completed) {
+      const weekday = weekdayIndexForKey(day.dateKey);
+      const agg = byWeekday.get(weekday) ?? { sum: 0, count: 0 };
+      agg.sum += day.totalSeconds;
+      agg.count += 1;
+      byWeekday.set(weekday, agg);
+    }
+    let bestWeekday: number | null = null;
+    let bestAvg = 0;
+    for (const weekday of [1, 2, 3, 4, 5, 6, 0]) {
+      const agg = byWeekday.get(weekday);
+      if (!agg) continue;
+      const avg = agg.sum / agg.count;
+      if (avg > bestAvg) {
+        bestAvg = avg;
+        bestWeekday = weekday;
+      }
+    }
+    if (bestWeekday !== null && bestAvg > overallAvg * 1.15) {
+      insights.push(`Best on ${WEEKDAY_NAMES[bestWeekday]}s`);
+    }
+  }
+
+  if (completed.length >= 3 && overallAvg > 0) {
+    const last3 = completed.slice(-3);
+    const last3Avg = last3.reduce((sum, d) => sum + d.totalSeconds, 0) / last3.length;
+    if (last3Avg > overallAvg * 1.2) {
+      insights.push("In hot form this week");
+    } else if (last3Avg < overallAvg * 0.7) {
+      insights.push("In a slump at the moment");
+    }
+  }
+
+  if (insights.length === 0 && streakDays >= 3) {
+    insights.push(`${streakDays}-day streak going`);
+  }
+
+  return insights;
 }

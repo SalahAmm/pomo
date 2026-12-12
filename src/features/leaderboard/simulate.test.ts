@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { BotArchetype } from "@/lib/domain";
 import { eachDayKey } from "@/lib/dates";
-import { BOT_ROSTER } from "./bots";
+import { BOT_ROSTER, tierForLifetimeHours } from "./bots";
 import {
   MAX_BOT_DAY_SECONDS,
   buildMissingDayStats,
+  buildPlanContext,
   elapsedSecondsAt,
   formatMinuteOfDay,
+  generateBasePlan,
   generateDayPlan,
+  liveMinutesInZone,
   statusAt,
 } from "./simulate";
 import type { DayPlan } from "./types";
@@ -77,6 +80,104 @@ describe("generateDayPlan", () => {
   });
 });
 
+describe("adaptive planning (bounded lookback)", () => {
+  it("stays deterministic with a shared context", () => {
+    const bot = firstOfArchetype("strong");
+    const ctxA = buildPlanContext([bot]);
+    const ctxB = buildPlanContext([bot]);
+    expect(generateDayPlan(bot, "2026-03-09", ctxA)).toEqual(
+      generateDayPlan(bot, "2026-03-09", ctxB),
+    );
+  });
+
+  it("adaptation changes at least some days vs the base plan, within bounds", () => {
+    const bots = BOT_ROSTER.slice(0, 6);
+    const ctx = buildPlanContext(bots);
+    let differences = 0;
+    for (const bot of bots) {
+      for (const dateKey of eachDayKey("2026-01-05", "2026-03-01")) {
+        const adapted = generateDayPlan(bot, dateKey, ctx);
+        const base = generateBasePlan(bot, dateKey);
+        expect(adapted.totalSeconds).toBeLessThanOrEqual(MAX_BOT_DAY_SECONDS);
+        if (adapted.totalSeconds !== base.totalSeconds || adapted.mood !== base.mood) {
+          differences += 1;
+        }
+      }
+    }
+    expect(differences).toBeGreaterThan(10);
+  });
+});
+
+describe("tier boundaries", () => {
+  it("assigns the highest tier whose requirement is met", () => {
+    expect(tierForLifetimeHours(0).slug).toBe("bronze");
+    expect(tierForLifetimeHours(19).slug).toBe("bronze");
+    expect(tierForLifetimeHours(20).slug).toBe("silver");
+    expect(tierForLifetimeHours(49).slug).toBe("silver");
+    expect(tierForLifetimeHours(50).slug).toBe("gold");
+    expect(tierForLifetimeHours(100).slug).toBe("platinum");
+    expect(tierForLifetimeHours(179).slug).toBe("platinum");
+    expect(tierForLifetimeHours(180).slug).toBe("diamond");
+    expect(tierForLifetimeHours(299).slug).toBe("diamond");
+    expect(tierForLifetimeHours(300).slug).toBe("legend-club");
+    expect(tierForLifetimeHours(10000).slug).toBe("legend-club");
+  });
+
+  it("every roster bot lands in a tier with exactly five bots", () => {
+    const counts = new Map<string, number>();
+    for (const bot of BOT_ROSTER) {
+      const slug = tierForLifetimeHours(bot.lifetimeHours).slug;
+      counts.set(slug, (counts.get(slug) ?? 0) + 1);
+      expect(bot.squadSlug).toBe(slug);
+    }
+    expect([...counts.values()].sort()).toEqual([5, 5, 5, 5, 5, 5]);
+  });
+});
+
+describe("liveMinutesInZone DST", () => {
+  it("handles spring-forward in America/New_York", () => {
+    // 2026-03-08 07:30Z is 03:30 EDT (02:00 jumped to 03:00).
+    expect(
+      Math.round(liveMinutesInZone(new Date("2026-03-08T07:30:00Z"), "America/New_York")),
+    ).toBe(210);
+  });
+
+  it("handles fall-back ambiguous hour", () => {
+    // 2026-11-01 06:30Z is the second 01:30 (EST).
+    expect(
+      Math.round(liveMinutesInZone(new Date("2026-11-01T06:30:00Z"), "America/New_York")),
+    ).toBe(90);
+  });
+});
+
+describe("adaptive bounds over a season", () => {
+  it("adapted plans stay inside waking windows and the 12h cap", () => {
+    const ctx = buildPlanContext(BOT_ROSTER);
+    for (const bot of BOT_ROSTER) {
+      for (const dateKey of eachDayKey("2026-02-02", "2026-03-15")) {
+        const plan = generateDayPlan(bot, dateKey, ctx);
+        expect(plan.totalSeconds).toBeLessThanOrEqual(MAX_BOT_DAY_SECONDS);
+        for (const block of plan.blocks) {
+          expect(block.startMinute).toBeGreaterThanOrEqual(
+            Math.round(bot.personality.wakeHour * 60),
+          );
+          expect(block.endMinute).toBeLessThanOrEqual(Math.round(bot.personality.sleepHour * 60));
+        }
+      }
+    }
+  });
+
+  it("replays a month identically from a fresh context", () => {
+    const run = () => {
+      const ctx = buildPlanContext(BOT_ROSTER);
+      return eachDayKey("2026-02-02", "2026-03-01").map((dateKey) =>
+        BOT_ROSTER.map((bot) => generateDayPlan(bot, dateKey, ctx).totalSeconds),
+      );
+    };
+    expect(run()).toEqual(run());
+  });
+});
+
 describe("elapsedSecondsAt / statusAt", () => {
   const plan: DayPlan = {
     dateKey: "2026-03-09",
@@ -134,7 +235,9 @@ describe("buildMissingDayStats", () => {
     expect(rows).toHaveLength(5);
     expect(rows.some((r) => r.botId === "bot_a" && r.dateKey === "2026-03-02")).toBe(false);
     const sample = rows.find((r) => r.botId === "bot_b" && r.dateKey === "2026-03-03");
-    expect(sample?.totalSeconds).toBe(generateDayPlan(b, "2026-03-03").totalSeconds);
+    expect(sample?.totalSeconds).toBe(
+      generateDayPlan(b, "2026-03-03", buildPlanContext(bots)).totalSeconds,
+    );
     for (const row of rows) {
       expect(row.totalSeconds).toBeLessThanOrEqual(MAX_BOT_DAY_SECONDS);
     }

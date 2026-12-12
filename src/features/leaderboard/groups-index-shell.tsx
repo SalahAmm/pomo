@@ -118,7 +118,9 @@ export function GroupsIndexShell({ data }: { data: GroupsData }) {
                       <span className="text-ink min-w-0 flex-1 truncate font-medium">
                         {entry.bot.name}
                       </span>
-                      <span className="text-muted tabular">{entry.bot.lifetimeHours}h</span>
+                      <span className="text-muted tabular">
+                        {Math.floor(entry.bot.lifetimeHours)}h
+                      </span>
                       <span className="tabular text-muted">
                         {formatSecondsAsMinutes(entry.profile.avg7Seconds)}/day
                       </span>

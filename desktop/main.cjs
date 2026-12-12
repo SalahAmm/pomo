@@ -8,7 +8,17 @@
  *       pnpm desktop:dev  (terminal 2, attaches to http://localhost:3000)
  * Prod: pnpm desktop:build  (standalone server bundled as a resource)
  */
-const { app, BrowserWindow, dialog, globalShortcut, ipcMain, screen } = require("electron");
+const {
+  app,
+  BrowserWindow,
+  dialog,
+  globalShortcut,
+  ipcMain,
+  Menu,
+  nativeImage,
+  screen,
+  Tray,
+} = require("electron");
 const { spawn } = require("node:child_process");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
@@ -45,6 +55,8 @@ const devServerUrl = devServerArg
 let serverChild = null;
 let mainWindow = null;
 let miniWindow = null;
+let tray = null;
+let serverBaseUrl = null;
 let quitting = false;
 let saveTimer = null;
 
@@ -231,9 +243,85 @@ function createMainWindow(baseUrl) {
     webPreferences: windowPreferences(false),
   });
   mainWindow.loadURL(baseUrl);
+  // Closing the main window does not quit: Pomo keeps running in the tray
+  // (mini timer + local server stay up) until Quit is chosen there.
   mainWindow.on("closed", () => {
     mainWindow = null;
   });
+}
+
+/** Show the main window, recreating it if it was closed to the tray. */
+function showMainWindow() {
+  if (!serverBaseUrl) {
+    return;
+  }
+  if (!mainWindow) {
+    createMainWindow(serverBaseUrl);
+    return;
+  }
+  if (mainWindow.isMinimized()) {
+    mainWindow.restore();
+  }
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function trayIconPath() {
+  return app.isPackaged
+    ? path.join(process.resourcesPath, "tray-icon.ico")
+    : path.join(__dirname, "..", "assets", "pomo.ico");
+}
+
+function buildTrayMenu() {
+  const miniVisible = Boolean(miniWindow && !miniWindow.isDestroyed() && miniWindow.isVisible());
+  return Menu.buildFromTemplate([
+    { label: "Show Pomo", click: () => showMainWindow() },
+    {
+      label: miniVisible ? "Hide mini timer" : "Show mini timer",
+      click: () => {
+        if (!miniWindow || miniWindow.isDestroyed()) {
+          return;
+        }
+        if (miniWindow.isVisible()) {
+          hideMini();
+        } else {
+          showMini();
+        }
+      },
+    },
+    { type: "separator" },
+    { label: "Quit Pomo", click: () => app.quit() },
+  ]);
+}
+
+function hideMini() {
+  if (!miniWindow || miniWindow.isDestroyed()) {
+    return;
+  }
+  miniWindow.hide();
+  refreshTrayMenu();
+}
+
+function refreshTrayMenu() {
+  if (tray) {
+    tray.setContextMenu(buildTrayMenu());
+  }
+}
+
+function createTray() {
+  // The tray icon is a Windows/Linux affordance; the .ico asset is not a
+  // usable macOS menu-bar image, and macOS keeps apps alive in the Dock.
+  if (process.platform === "darwin") {
+    return;
+  }
+  const icon = nativeImage.createFromPath(trayIconPath());
+  if (icon.isEmpty()) {
+    return;
+  }
+  tray = new Tray(icon.resize({ width: 16, height: 16, quality: "best" }));
+  tray.setToolTip("Pomo");
+  tray.on("click", () => showMainWindow());
+  refreshTrayMenu();
 }
 
 function createMiniWindow(baseUrl) {
@@ -265,7 +353,7 @@ function createMiniWindow(baseUrl) {
   miniWindow.on("close", (event) => {
     if (!quitting) {
       event.preventDefault();
-      miniWindow?.hide();
+      hideMini();
     }
   });
   miniWindow.on("move", scheduleSaveMiniPosition);
@@ -280,6 +368,7 @@ function showMini() {
   }
   miniWindow.setAlwaysOnTop(true, "floating");
   miniWindow.showInactive();
+  refreshTrayMenu();
 }
 
 const MINI_WINDOW_SIZES = {
@@ -309,39 +398,23 @@ function applyClickThrough(enabled) {
 }
 
 ipcMain.on("pomo:show-mini", showMini);
-ipcMain.on("pomo:hide-mini", () => miniWindow?.hide());
+ipcMain.on("pomo:hide-mini", () => hideMini());
 ipcMain.on("pomo:set-mini-size", (_event, size) => applyMiniSize(size));
 ipcMain.on("pomo:set-click-through", (_event, enabled) => applyClickThrough(enabled));
-ipcMain.on("pomo:focus-main", () => {
-  if (!mainWindow) {
-    return;
-  }
-  if (mainWindow.isMinimized()) {
-    mainWindow.restore();
-  }
-  mainWindow.show();
-  mainWindow.focus();
-});
+ipcMain.on("pomo:focus-main", () => showMainWindow());
 
 const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
   app.quit();
 } else {
-  app.on("second-instance", () => {
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) {
-        mainWindow.restore();
-      }
-      mainWindow.show();
-      mainWindow.focus();
-    }
-  });
+  app.on("second-instance", () => showMainWindow());
 
   app.whenReady().then(async () => {
     try {
-      const baseUrl = await startServer();
-      createMainWindow(baseUrl);
-      createMiniWindow(baseUrl);
+      serverBaseUrl = await startServer();
+      createMainWindow(serverBaseUrl);
+      createMiniWindow(serverBaseUrl);
+      createTray();
       // Escape hatch for click-through: works even when the mini window
       // ignores the mouse and neither window has focus. Renderers persist
       // the new value back to settings.
@@ -363,6 +436,10 @@ if (!gotTheLock) {
 
   app.on("before-quit", () => {
     quitting = true;
+    if (tray) {
+      tray.destroy();
+      tray = null;
+    }
     globalShortcut.unregisterAll();
     saveMiniPosition();
     if (serverChild && !serverChild.killed) {
@@ -370,6 +447,8 @@ if (!gotTheLock) {
     }
   });
 
+  // Normally unreachable while the mini window exists (hidden in the tray);
+  // kept as a safety net if both windows are ever destroyed.
   app.on("window-all-closed", () => {
     if (process.platform !== "darwin") {
       app.quit();

@@ -97,6 +97,9 @@ export default async function TasksPage(props: PageProps<"/tasks">) {
             all: data.allCount,
             completed: data.completedCount,
           }}
+          projects={data.projects}
+          projectCounts={data.projectCounts}
+          inboxCount={data.inboxCount}
         />
       </div>
 

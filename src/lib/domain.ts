@@ -295,6 +295,8 @@ export interface BotDefinition {
   trait: string;
   /** Lifetime focused hours before this install (seeded lore; drives tier assignment). */
   lifetimeHours: number;
+  /** Optional exam date (YYYY-MM-DD) driving a pre-exam surge / post-exam dip. */
+  examDate?: string;
   personality: BotPersonality;
   /** Assigned at seed time by lifetime-hours tier (see features/leaderboard/bots.ts). */
   squadSlug?: string;

@@ -42,7 +42,8 @@ Pomo is a local-first Pomodoro and task-estimation app. Next.js App Router, Reac
 
 - Local data lives in PGlite at `.data/pglite`; override with `POMO_DATA_DIR`. Never commit `.data`.
 - Completed pips are derived from `focus_sessions` (`mode = "focus"`, `status = "completed"`), not stored counters.
-- Streaks are derived from completed focus sessions, one per local calendar day. A missed day is a strict reset; there are no freezes or repairs. Streaks are all-time and never filtered by Stats period controls.
+- Streaks are derived from completed focus sessions, one per local calendar day. A missed day resets the run unless a rescue token covers it (earned per 7 completed days, cap 1, auto-spent, marked rescued — never active). Streaks are all-time and never filtered by Stats period controls. See ADR 0005.
+- Stats period/view switching is client-side state over a server-loaded dataset (`features/stats/stats-shell.tsx`); do not reintroduce per-click server refetches for tab changes. Aggregates are pure (`compute.ts`/`aggregate.ts`) and view-lazy.
 - Only focus sessions are logged. Finished sessions log `actualSeconds` including overrun; skipped/abandoned log elapsed time.
 - Reset of a finished focus logs completed; reset of a running or paused focus logs abandoned.
 - Settings changes apply to the next session; an idle timer syncs to the new duration.

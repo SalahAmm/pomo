@@ -12,6 +12,7 @@ import { formatLongDate, todayKey } from "@/lib/dates";
 import { formatSecondsAsMinutes } from "@/lib/format";
 import { FOCUS_COMPLETED_EVENT } from "@/features/streak/moment-event";
 import { BotProfile } from "./bot-profile";
+import { LeagueTable } from "./league-table";
 import { BotAvatar, LeaderboardRow } from "./leaderboard-row";
 import {
   MAX_BOT_DAY_SECONDS,
@@ -28,6 +29,7 @@ export function GroupShell({ data }: { data: GroupData }) {
   const [offsetMs] = useState(() => serverNowMs - Date.now());
   const [nowMs, setNowMs] = useState(() => serverNowMs);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+  const [view, setView] = useState<"today" | "week" | "lifetime">("today");
   const [joinPending, startJoinTransition] = useTransition();
   function joinThisGroup() {
     startJoinTransition(async () => {
@@ -82,14 +84,29 @@ export function GroupShell({ data }: { data: GroupData }) {
     entry: LeaderboardEntry | null;
     seconds: number;
   }
+  const yourViewSeconds =
+    view === "today"
+      ? yourSeconds
+      : view === "week"
+        ? data.yourWeekSeconds + (yourSeconds - data.yourTodaySeconds)
+        : Math.floor(data.userLifetimeHours * 3600) + (yourSeconds - data.yourCompletedSeconds);
+
   const rows: Row[] = useMemo(() => {
-    const botRows: Row[] = data.entries.map((entry) => ({
-      entry,
-      seconds: elapsedSecondsAt(entry.plan, minuteOfDay),
-    }));
-    const all = data.isHomeSquad ? [...botRows, { entry: null, seconds: yourSeconds }] : botRows;
+    const botRows: Row[] = data.entries.map((entry) => {
+      const todayElapsed = elapsedSecondsAt(entry.plan, minuteOfDay);
+      const seconds =
+        view === "today"
+          ? todayElapsed
+          : view === "week"
+            ? entry.profile.weekSeconds - entry.profile.todayLiveSeconds + todayElapsed
+            : entry.bot.lifetimeHours * 3600 + todayElapsed;
+      return { entry, seconds };
+    });
+    const all = data.isHomeSquad
+      ? [...botRows, { entry: null, seconds: yourViewSeconds }]
+      : botRows;
     return all.sort((a, b) => b.seconds - a.seconds);
-  }, [data.entries, data.isHomeSquad, minuteOfDay, yourSeconds]);
+  }, [data.entries, data.isHomeSquad, minuteOfDay, view, yourViewSeconds]);
 
   const yourStatus =
     data.yourTimer.mode === "focus" &&
@@ -137,6 +154,27 @@ export function GroupShell({ data }: { data: GroupData }) {
             ? ` — ${Math.ceil(data.squad.requiredHours - data.userLifetimeHours)}h to go`
             : ""}
         </p>
+        <div
+          className="border-hairline bg-surface mt-3 inline-flex rounded-full border p-0.5"
+          role="group"
+          aria-label="Board view"
+        >
+          {(["today", "week", "lifetime"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={view === v}
+              onClick={() => setView(v)}
+              className={
+                view === v
+                  ? "bg-ink text-ground rounded-full px-3 py-1 text-[11px] font-medium"
+                  : "text-muted hover:text-ink rounded-full px-3 py-1 text-[11px] font-medium transition-colors"
+              }
+            >
+              {v === "today" ? "Today" : v === "week" ? "Week" : "All-time"}
+            </button>
+          ))}
+        </div>
         {!data.isHomeSquad && data.isUnlocked ? (
           <Button
             variant="secondary"
@@ -172,6 +210,12 @@ export function GroupShell({ data }: { data: GroupData }) {
         </div>
       </header>
 
+      {data.league.slug === data.squad.slug ? (
+        <div className="mt-6">
+          <LeagueTable league={data.league} onSelectBot={setSelectedSlug} />
+        </div>
+      ) : null}
+
       <div className="mt-6">
         <div className="space-y-4">
           <section
@@ -184,10 +228,20 @@ export function GroupShell({ data }: { data: GroupData }) {
                   key="you"
                   rank={index + 1}
                   name="You"
-                  detail="Your focus today"
+                  detail={
+                    view === "today"
+                      ? "Your focus today"
+                      : view === "week"
+                        ? "Your focus this week"
+                        : "Your lifetime focus"
+                  }
                   color="var(--signal)"
                   seconds={row.seconds}
-                  maxSeconds={MAX_BOT_DAY_SECONDS}
+                  maxSeconds={
+                    view === "today"
+                      ? MAX_BOT_DAY_SECONDS
+                      : Math.max(60, ...rows.map((r) => r.seconds))
+                  }
                   statusLabel={yourStatus.label}
                   statusKind={yourStatus.kind}
                   isYou
@@ -198,12 +252,27 @@ export function GroupShell({ data }: { data: GroupData }) {
                   slug={row.entry.bot.slug}
                   rank={index + 1}
                   name={row.entry.bot.name}
-                  detail={row.entry.bot.subject}
+                  detail={`${row.entry.bot.subject}${
+                    MOOD_CHIP_LABELS[row.entry.plan.mood]
+                      ? ` · ${MOOD_CHIP_LABELS[row.entry.plan.mood]}`
+                      : ""
+                  }`}
+                  blockProgress={blockProgressFor(row.entry.plan, minuteOfDay)}
                   color={row.entry.bot.color}
                   seconds={row.seconds}
-                  maxSeconds={MAX_BOT_DAY_SECONDS}
-                  statusLabel={statusLabelFor(row.entry, minuteOfDay)}
-                  statusKind={statusKindFor(row.entry, minuteOfDay)}
+                  maxSeconds={
+                    view === "today"
+                      ? MAX_BOT_DAY_SECONDS
+                      : Math.max(60, ...rows.map((r) => r.seconds))
+                  }
+                  statusLabel={
+                    view === "today"
+                      ? statusLabelFor(row.entry, minuteOfDay)
+                      : view === "week"
+                        ? `${row.entry.profile.streakDays}d streak`
+                        : `${Math.floor(row.entry.bot.lifetimeHours)}h lifetime`
+                  }
+                  statusKind={view === "today" ? statusKindFor(row.entry, minuteOfDay) : "idle"}
                   onSelect={() => setSelectedSlug(row.entry!.bot.slug)}
                 />
               ),
@@ -230,7 +299,8 @@ export function GroupShell({ data }: { data: GroupData }) {
                     </span>
                     <span className="text-muted mt-0.5 block text-[11px]">
                       {formatSecondsAsMinutes(entry.profile.avg7Seconds)}/day ·{" "}
-                      {entry.profile.streakDays}d streak · {entry.bot.lifetimeHours}h lifetime
+                      {entry.profile.streakDays}d streak · {Math.floor(entry.bot.lifetimeHours)}h
+                      lifetime
                     </span>
                   </span>
                 </button>
@@ -262,6 +332,21 @@ export function GroupShell({ data }: { data: GroupData }) {
       </Dialog>
     </div>
   );
+}
+
+const MOOD_CHIP_LABELS: Record<string, string> = {
+  surge: "Exam surge",
+  slump: "Slump",
+  cram: "Cramming",
+};
+
+function blockProgressFor(plan: LeaderboardEntry["plan"], minuteOfDay: number): number | null {
+  for (const block of plan.blocks) {
+    if (minuteOfDay >= block.startMinute && minuteOfDay < block.endMinute) {
+      return (minuteOfDay - block.startMinute) / (block.endMinute - block.startMinute);
+    }
+  }
+  return null;
 }
 
 function statusKindFor(entry: LeaderboardEntry, minuteOfDay: number): "live" | "break" | "idle" {

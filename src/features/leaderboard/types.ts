@@ -27,6 +27,13 @@ export interface BotHistoryDay {
 
 export interface BotProfileSummary {
   goalsTop: string[];
+  insights: string[];
+  /** Completed days of recorded history available for this bot. */
+  daysRecorded: number;
+  /** Sum of the last 7 completed days plus today's live total at load. */
+  weekSeconds: number;
+  /** Today's live total at the moment the server snapshot was taken. */
+  todayLiveSeconds: number;
   avg7Seconds: number;
   avg30Seconds: number;
   avg90Seconds: number;
@@ -70,9 +77,65 @@ export interface LeaderboardData {
   yourCompletedSeconds: number;
   yourSessionCount: number;
   yourTimer: YourTimerLive;
+  /** Your completed focus over the last 7 days including today, at load. */
+  yourWeekSeconds: number;
+  /** Your live today total at load (for week-view delta on the client). */
+  yourTodaySeconds: number;
+  userLifetimeHours: number;
 }
 
 export type LeaderboardResult = LeaderboardData | { enabled: false };
+
+export interface LeagueStandingView {
+  /** "you" for the user, otherwise the bot slug. */
+  id: string;
+  name: string;
+  color: string | null;
+  rank: number;
+  score: number;
+  seconds: number;
+  /** Places gained since yesterday's snapshot (positive = moved up). */
+  movement: number;
+  /** Points behind rank 1. */
+  gapToLeader: number;
+}
+
+export interface LeagueRivalView {
+  slug: string;
+  name: string;
+  color: string;
+  mode: "chase" | "defend";
+  scoreGap: number;
+  secondsGap: number;
+}
+
+export interface LeaguePreviousView {
+  weekStart: string;
+  tierSlug: string;
+  tierName: string;
+  championId: string;
+  championName: string;
+  yourRank: number;
+  yourScore: number;
+  movedUp: boolean;
+  movedDown: boolean;
+}
+
+export interface LeagueView {
+  slug: string;
+  name: string;
+  timeZone: string;
+  tierIndex: number;
+  tierCount: number;
+  weekStart: string;
+  weekEnd: string;
+  standings: LeagueStandingView[];
+  yourRank: number;
+  yourScore: number;
+  yourSeconds: number;
+  rival: LeagueRivalView | null;
+  previous: LeaguePreviousView | null;
+}
 
 export interface GroupData {
   enabled: true;
@@ -87,6 +150,9 @@ export interface GroupData {
   yourCompletedSeconds: number;
   yourSessionCount: number;
   yourTimer: YourTimerLive;
+  yourWeekSeconds: number;
+  yourTodaySeconds: number;
+  league: LeagueView;
 }
 
 export type GroupResult = GroupData | { enabled: false } | { notFound: true };

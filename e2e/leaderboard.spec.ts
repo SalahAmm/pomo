@@ -11,6 +11,11 @@ test("shows the live board with you and the bots, and opens a bot account", asyn
 
   await expect(page.getByRole("heading", { name: "Race the day." })).toBeVisible();
   await expect(page.getByText("of 31")).toBeVisible();
+  // Default filter is your tier (Bronze on a fresh install) — widen to Everyone for Maya.
+  await page.getByRole("button", { name: "Everyone" }).click();
+  await page.getByRole("button", { name: "Week" }).click();
+  await expect(page.getByRole("button", { name: "Week" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Today" }).click();
   await expect(page.getByRole("button", { name: /Maya Chen/ })).toBeVisible();
   await expect(page.getByText("Maya Chen", { exact: true }).first()).toBeVisible();
 
@@ -18,7 +23,7 @@ test("shows the live board with you and the bots, and opens a bot account", asyn
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("heading", { name: "Maya Chen" })).toBeVisible();
-  await expect(dialog.getByText("7-day average")).toBeVisible();
+  await expect(dialog.getByText("Daily average")).toBeVisible();
   await expect(dialog.getByText("Last 14 days")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
@@ -61,7 +66,7 @@ test("groups tab lists tiers with requirements", async ({ page }) => {
   await page.goto("/leaderboard/groups", { waitUntil: "networkidle" });
   await expect(page.getByRole("heading", { name: "Your people, your tier." })).toBeVisible();
   await expect(page.getByText("Requires 300h lifetime focus").first()).toBeVisible();
-  await expect(page.getByText("Legend Club").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Legend Club" })).toBeVisible();
 });
 
 test("leaderboard has no automatically detectable accessibility violations", async ({ page }) => {
@@ -89,4 +94,21 @@ test("leaderboard has no automatically detectable accessibility violations", asy
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
   expect(groupsResults.violations).toEqual([]);
+});
+
+test("weekly league table shows standings and copies the week result", async ({ page }) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/leaderboard/groups/bronze", { waitUntil: "networkidle" });
+
+  const league = page.getByRole("region", { name: "Weekly league standings" });
+  await expect(league).toBeVisible();
+  await expect(league.getByText("Weekly league · Bronze")).toBeVisible();
+  await expect(league.getByText(/pts$/).first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Copy week result to clipboard" }).click();
+  await expect(page.getByText("Week result copied")).toBeVisible();
+
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain("Pomo weekly league (Bronze)");
+  expect(copied).toContain("pts");
 });

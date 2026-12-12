@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createDatabase, type Database } from "../client";
 import type { BotDefinition } from "@/lib/domain";
 import {
+  aggregateBotDayStats,
   archiveProject,
   createFocusSession,
   ensureBots,
@@ -204,6 +205,34 @@ describe("repositories", () => {
 
     const rows = await listBotDayStats(db, { botId, fromKey: "2026-11-07", toKey: "2026-11-08" });
     expect(rows.map((r) => r.totalSeconds)).toEqual([3600, 0]);
+
+    // Lifetime aggregates honour the after/before window used to keep
+    // today's in-progress row out of completed-day sums.
+    await insertBotDayStats(db, [
+      {
+        botId,
+        dateKey: "2026-11-09",
+        totalSeconds: 1800,
+        sessionCount: 1,
+        targetSeconds: 3600,
+        mood: "normal",
+      },
+      {
+        botId,
+        dateKey: "2026-11-10",
+        totalSeconds: 600,
+        sessionCount: 1,
+        targetSeconds: 3600,
+        mood: "normal",
+      },
+    ]);
+    const allTime = await aggregateBotDayStats(db);
+    expect(allTime.get(botId)).toMatchObject({ totalSeconds: 6000, minDateKey: "2026-11-07" });
+    const completedAfterWindow = await aggregateBotDayStats(db, {
+      afterDateKey: "2026-11-07",
+      beforeDateKey: "2026-11-10",
+    });
+    expect(completedAfterWindow.get(botId)?.totalSeconds).toBe(1800);
 
     await resetAllData(db);
     expect(await listBots(db)).toHaveLength(0);

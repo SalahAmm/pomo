@@ -64,16 +64,21 @@ export function Sidebar({ data }: { data: ShellData }) {
     : NAV.filter((item) => item.href !== "/leaderboard" && item.href !== "/leaderboard/groups");
 
   return (
-    <aside className="border-hairline bg-ground sticky top-0 hidden h-dvh shrink-0 flex-col border-r px-3.5 py-5 lg:flex">
-      <Link href="/" className="flex items-center gap-2.5 px-1">
+    <aside className="border-hairline bg-ground sticky top-0 hidden h-dvh shrink-0 flex-col border-r px-3.5 py-5 lg:flex [@media(max-height:900px)]:py-3">
+      <Link href="/" className="flex shrink-0 items-center gap-2.5 px-1">
         <EmberCharacter mood="idle" className="h-9 w-9 shrink-0" />
         <span className="text-ink font-serif text-[27px] leading-none tracking-[-0.02em]">
           Pomo
         </span>
       </Link>
-      <p className="micro-label text-muted mt-2.5 px-1">One focus a day.</p>
+      <p className="micro-label text-muted mt-2.5 shrink-0 px-1 [@media(max-height:900px)]:hidden">
+        One focus a day.
+      </p>
 
-      <nav className="mt-7 space-y-0.5" aria-label="Primary">
+      <nav
+        className="mt-7 shrink-0 space-y-0.5 [@media(max-height:900px)]:mt-4"
+        aria-label="Primary"
+      >
         {navItems.map((item) => {
           const active = isActive(pathname, item.href);
           const Icon = item.icon;
@@ -83,7 +88,7 @@ export function Sidebar({ data }: { data: ShellData }) {
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "group before:bg-signal relative flex h-9 items-center gap-2.5 rounded-sm px-2.5 text-[13px] font-medium transition-colors before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:origin-center before:scale-y-0 before:rounded-full before:transition-transform before:duration-200 before:content-['']",
+                "group before:bg-signal relative flex h-9 items-center gap-2.5 rounded-sm px-2.5 text-[13px] font-medium transition-colors before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:origin-center before:scale-y-0 before:rounded-full before:transition-transform before:duration-200 before:content-[''] [@media(max-height:900px)]:h-8",
                 active
                   ? "bg-surface-2 text-ink before:scale-y-100"
                   : "text-muted hover:bg-surface-2/60 hover:text-ink",
@@ -103,7 +108,7 @@ export function Sidebar({ data }: { data: ShellData }) {
 
       <Link
         href="/stats#streak"
-        className="border-hairline bg-surface hover:border-signal/30 mt-5 block rounded-md border p-3 transition-colors"
+        className="border-hairline bg-surface hover:border-signal/30 mt-5 block shrink-0 rounded-md border p-3 transition-colors [@media(max-height:900px)]:mt-3"
       >
         <div className="flex items-center justify-between gap-2">
           <span className="micro-label text-muted">Streak</span>
@@ -127,28 +132,60 @@ export function Sidebar({ data }: { data: ShellData }) {
             {data.streak.current === 1 ? "day" : "days"}
           </span>
         </div>
-        <p className="text-muted-2 mt-1 text-[10px] leading-relaxed">
+        <p className="text-muted-2 mt-1 text-[10px] leading-relaxed [@media(max-height:900px)]:hidden">
           {data.streak.todayStatus === "active"
             ? "Today is counted."
             : data.streak.todayStatus === "at-risk"
               ? "One focus today keeps it alive."
               : "Start with one focus block."}
         </p>
-        <div className="bg-surface-3 mt-2.5 h-1 overflow-hidden rounded-full">
+        <div className="bg-surface-3 mt-2.5 h-1 overflow-hidden rounded-full [@media(max-height:900px)]:hidden">
           <span
             className="bg-signal block h-full rounded-full"
             style={{ width: `${Math.round(milestone.progress * 100)}%` }}
           />
         </div>
-        <p className="text-muted-2 mt-1.5 text-[10px] leading-relaxed">
+        <p className="text-muted-2 mt-1.5 text-[10px] leading-relaxed [@media(max-height:900px)]:hidden">
           {milestone.next
             ? `${milestone.next - data.streak.current} more to ${milestone.next} days`
             : "Every milestone reached."}
         </p>
       </Link>
 
+      <div className="mt-7 flex min-h-0 flex-1 flex-col [@media(max-height:900px)]:mt-4">
+        <div className="flex items-center justify-between px-1">
+          <span className="micro-label text-muted">Projects</span>
+          <ProjectDialog />
+        </div>
+        <div className="mt-1.5 min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-0.5">
+          <ProjectLink
+            href="/tasks?project=inbox"
+            label="Inbox"
+            count={data.inboxCount}
+            active={pathname === "/tasks" && activeProject === "inbox"}
+            icon={<Inbox className="text-muted-2 h-3.5 w-3.5" />}
+          />
+          {data.projects.map((project) => (
+            <ProjectLink
+              key={project.id}
+              href={`/tasks?project=${project.id}`}
+              label={project.name}
+              count={data.projectCounts[project.id] ?? 0}
+              active={pathname === "/tasks" && activeProject === project.id}
+              dotColor={project.color}
+              menu={<ProjectMenu project={project} />}
+            />
+          ))}
+          {data.projects.length === 0 ? (
+            <p className="text-muted px-2.5 py-2 text-[11px] leading-relaxed">
+              Projects keep related tasks together.
+            </p>
+          ) : null}
+        </div>
+      </div>
+
       {data.settings.leaderboardEnabled ? (
-        <nav aria-label="Squads" className="mt-6 shrink-0">
+        <nav aria-label="Squads" className="mt-6 shrink-0 [@media(max-height:900px)]:hidden">
           <p className="micro-label text-muted px-1">Squads</p>
           <ul className="mt-1.5 space-y-0.5">
             {SQUAD_DEFINITIONS.map((squad) => {
@@ -181,43 +218,11 @@ export function Sidebar({ data }: { data: ShellData }) {
         </nav>
       ) : null}
 
-      <div className="mt-7 flex min-h-0 flex-1 flex-col">
-        <div className="flex items-center justify-between px-1">
-          <span className="micro-label text-muted">Projects</span>
-          <ProjectDialog />
-        </div>
-        <div className="mt-1.5 min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-0.5">
-          <ProjectLink
-            href="/tasks?project=inbox"
-            label="Inbox"
-            count={data.inboxCount}
-            active={pathname === "/tasks" && activeProject === "inbox"}
-            icon={<Inbox className="text-muted-2 h-3.5 w-3.5" />}
-          />
-          {data.projects.map((project) => (
-            <ProjectLink
-              key={project.id}
-              href={`/tasks?project=${project.id}`}
-              label={project.name}
-              count={data.projectCounts[project.id] ?? 0}
-              active={pathname === "/tasks" && activeProject === project.id}
-              dotColor={project.color}
-              menu={<ProjectMenu project={project} />}
-            />
-          ))}
-          {data.projects.length === 0 ? (
-            <p className="text-muted px-2.5 py-2 text-[11px] leading-relaxed">
-              Projects keep related tasks together.
-            </p>
-          ) : null}
-        </div>
-      </div>
-
-      <TerrainBand className="mt-4 h-12 shrink-0 opacity-80" />
-      <div className="pt-3">
+      <TerrainBand className="mt-4 h-12 shrink-0 opacity-80 [@media(max-height:900px)]:hidden" />
+      <div className="shrink-0 pt-3">
         <TimerDock />
       </div>
-      <div className="text-muted mt-3 flex items-center justify-between px-1 text-[10px]">
+      <div className="text-muted mt-3 flex shrink-0 items-center justify-between px-1 text-[10px]">
         <span>Local-first</span>
         <span className="tabular">v0.1</span>
       </div>

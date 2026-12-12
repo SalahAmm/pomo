@@ -448,6 +448,16 @@ const ROSTER: RosterEntry[] = [
   },
 ];
 
+/** Exam dates for bots whose season peaks around a deadline. */
+const EXAM_DATES: Record<string, string> = {
+  "maya-chen": "2027-01-20",
+  "sofia-rossi": "2027-02-10",
+  "arjun-patel": "2027-03-15",
+  "leo-kim": "2027-01-27",
+  "priya-nair": "2027-02-24",
+  "samir-khalil": "2027-01-15",
+};
+
 /** Lifetime focused hours before this install — places each bot in its tier. */
 const LIFETIME_HOURS: Record<string, number> = {
   // Legend Club (300h+)
@@ -545,6 +555,7 @@ function resolve(entry: RosterEntry, index: number): BotDefinition {
     trait: entry.trait,
     color: BOT_COLORS[index % BOT_COLORS.length] ?? BOT_COLORS[0],
     lifetimeHours: LIFETIME_HOURS[entry.slug] ?? 0,
+    examDate: EXAM_DATES[entry.slug],
     personality,
   };
 }

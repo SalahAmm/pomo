@@ -7,3 +7,5 @@ pnpm-lock.yaml
 drizzle
 .data
 .scratch
+dist-desktop
+desktop-build

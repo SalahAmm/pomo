@@ -1,0 +1,31 @@
+appId: dev.pomo.app
+productName: Pomo
+directories:
+  output: dist-desktop
+files:
+  - desktop/main.cjs
+  - desktop/preload.cjs
+  - package.json
+extraResources:
+  # desktop/prepare-standalone.cjs writes this zip (electron-builder won't
+  # copy node_modules as resources); main.cjs extracts it on first launch.
+  - from: desktop-build/server.zip
+    to: server.zip
+  # Tray icon (main.cjs resolves it from process.resourcesPath when packaged).
+  - from: assets/pomo.ico
+    to: tray-icon.ico
+win:
+  icon: src/app/icon.svg
+  target:
+    - nsis
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+mac:
+  category: public.app-category.productivity
+  target:
+    - dmg
+linux:
+  category: Utility
+  target:
+    - AppImage

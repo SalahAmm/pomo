@@ -62,6 +62,19 @@ export function BotProfile({
 
       <p className="text-ink-soft text-[13px] leading-relaxed">{bot.trait}</p>
 
+      {profile.insights.length > 0 ? (
+        <ul className="mt-2.5 flex flex-wrap gap-1.5" aria-label="Insights">
+          {profile.insights.map((insight) => (
+            <li
+              key={insight}
+              className="bg-surface-2 text-ink-soft rounded-full px-2.5 py-1 text-[11px] font-medium"
+            >
+              {insight}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
       <div className="border-hairline bg-surface-2/60 mt-4 rounded-md border px-3 py-2.5">
         <p className="text-muted text-[10px] tracking-wide uppercase">Today&apos;s plan</p>
         {plan ? (
@@ -83,19 +96,14 @@ export function BotProfile({
       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
         <Stat
           label="Lifetime"
-          value={formatMinutes(bot.lifetimeHours * 60)}
+          value={formatMinutes(bot.lifetimeHours * 60 + todaySeconds / 60)}
           hint={squadName ?? undefined}
         />
         <Stat label="Today so far" value={formatSecondsAsMinutes(todaySeconds)} />
         <Stat
-          label="7-day average"
-          value={formatSecondsAsMinutes(profile.avg7Seconds)}
-          hint="completed days"
-        />
-        <Stat
-          label="30-day average"
-          value={formatSecondsAsMinutes(profile.avg30Seconds)}
-          hint={`usual day ≈ ${formatMinutes(bot.personality.baseMeanMinutes)}`}
+          label="Daily average"
+          value={formatSecondsAsMinutes(profile.avg90Seconds)}
+          hint={`${profile.daysRecorded} days recorded · usual ≈ ${formatMinutes(bot.personality.baseMeanMinutes)}`}
         />
         <Stat
           label="Best day"
@@ -110,7 +118,7 @@ export function BotProfile({
         <Stat
           label="Consistency"
           value={formatPercent(profile.consistencyRate)}
-          hint="last 30 days"
+          hint={`last ${Math.min(30, profile.daysRecorded)} days`}
         />
       </div>
 
@@ -169,8 +177,9 @@ export function BotProfile({
       ) : null}
 
       <p className="text-muted mt-5 text-[11px] leading-relaxed">
-        Simulated study partner · typical day {formatMinutes(bot.personality.baseMeanMinutes)} ·
-        total recorded {formatSecondsAsMinutes(profile.total90Seconds)}
+        Day {profile.daysRecorded + 1} with the board · typical day{" "}
+        {formatMinutes(bot.personality.baseMeanMinutes)} · total recorded{" "}
+        {formatSecondsAsMinutes(profile.total90Seconds)}
       </p>
     </div>
   );

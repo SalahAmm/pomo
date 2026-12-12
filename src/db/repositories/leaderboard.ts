@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, lt, lte, sql } from "drizzle-orm";
 import { newId } from "@/lib/ids";
 import type { Bot, BotDayStat, BotDefinition, Squad, SquadDefinition } from "@/lib/domain";
 import type { Database } from "../client";
@@ -163,6 +163,51 @@ export async function insertBotDayStats(db: Database, rowsToInsert: BotDayStat[]
     inserted += insertedRows.length;
   }
   return inserted;
+}
+
+export interface BotStatsAggregate {
+  botId: string;
+  totalSeconds: number;
+  minDateKey: string;
+}
+
+/**
+ * Per-bot lifetime sums over ALL stored day-stats (optionally only rows
+ * after `afterDateKey` and/or before `beforeDateKey`). Used to grow displayed
+ * lifetime hours honestly beyond the recent-history window the board loads
+ * for charts. Callers pass `beforeDateKey: today` so today's still-in-progress
+ * row stays out of completed-day sums; today is layered in live instead.
+ */
+export async function aggregateBotDayStats(
+  db: Database,
+  options: { afterDateKey?: string; beforeDateKey?: string } = {},
+): Promise<Map<string, BotStatsAggregate>> {
+  const conditions = [];
+  if (options.afterDateKey) {
+    conditions.push(gt(botDayStats.dateKey, options.afterDateKey));
+  }
+  if (options.beforeDateKey) {
+    conditions.push(lt(botDayStats.dateKey, options.beforeDateKey));
+  }
+  const query = db
+    .select({
+      botId: botDayStats.botId,
+      totalSeconds: sql<number>`coalesce(sum(${botDayStats.totalSeconds}), 0)`,
+      minDateKey: sql<string>`min(${botDayStats.dateKey})`,
+    })
+    .from(botDayStats)
+    .groupBy(botDayStats.botId);
+  const rows = conditions.length ? await query.where(and(...conditions)) : await query;
+  return new Map(
+    rows.map((row) => [
+      row.botId,
+      {
+        botId: row.botId,
+        totalSeconds: Number(row.totalSeconds),
+        minDateKey: row.minDateKey,
+      },
+    ]),
+  );
 }
 
 export interface ListBotDayStatsOptions {

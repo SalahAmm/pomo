@@ -33,7 +33,18 @@ export function RaceCard({ race }: { race: TodayRace | null }) {
             : race.yourSeconds > 0
               ? " — leading the board"
               : ""}
+          {race.behindName
+            ? ` · ${formatSecondsAsMinutes(race.behindGapSeconds)} ahead of ${race.behindName}`
+            : ""}
         </p>
+        {race.rival && race.leagueName ? (
+          <p className="text-muted mt-0.5 text-[11px]">
+            Weekly rival: <span className="text-ink font-medium">{race.rival.name}</span>{" "}
+            {race.rival.mode === "chase"
+              ? `${race.rival.scoreGap} pts ahead in ${race.leagueName} (#${race.leagueRank})`
+              : `defend #1 in ${race.leagueName}`}
+          </p>
+        ) : null}
       </div>
       <div className="ml-auto flex items-center gap-2">
         <span className="sr-only">Leaders: {race.leaders.map((l) => l.name).join(", ")}</span>

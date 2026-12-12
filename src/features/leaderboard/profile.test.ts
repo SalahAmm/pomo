@@ -52,6 +52,10 @@ describe("summarizeBot", () => {
 
     // Last 7 completed days: 8100+0+8100+8100+8100+3600+8100 = 44100.
     expect(summary.avg7Seconds).toBe(Math.round(44100 / 7));
+    expect(summary.daysRecorded).toBe(10);
+    // Calendar week (Mon Jan 5 – Sun Jan 11): Jan 5..10 sum to 36000, plus today live.
+    expect(summary.weekSeconds).toBe(36000 + threshold);
+    expect(summary.todayLiveSeconds).toBe(threshold);
     expect(summary.bestDaySeconds).toBe(8100);
     expect(summary.bestDayKey).toBe("2026-01-03");
     // 6 of 10 completed days reached the counted threshold.
@@ -60,6 +64,7 @@ describe("summarizeBot", () => {
     expect(summary.streakDays).toBe(2);
     expect(summary.recent[0]?.dateKey).toBe("2026-01-10");
     expect(summary.recent[0]?.rank).toBe(3);
+    expect(summary.insights[0]).toBe("Best on Tuesdays");
   });
 
   it("today not counted does not extend the streak, and today shows live seconds", () => {
