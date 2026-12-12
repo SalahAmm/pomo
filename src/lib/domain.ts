@@ -143,11 +143,6 @@ export interface Settings {
   timeZone: string;
   reduceMotion: boolean;
   leaderboardEnabled: boolean;
-  /** Use the optional local LLM for bot chat instead of template voices. */
-  aiChatEnabled: boolean;
-  /** Let bots file long-term memories about the user. */
-  botsRememberMe: boolean;
-  aiModelId: "qwen3.5-2b" | "qwen3-1.7b";
 }
 
 export interface TaskWithMeta extends Task {
@@ -190,11 +185,6 @@ export const DEFAULT_SETTINGS: Settings = {
   timeZone: "UTC",
   reduceMotion: false,
   leaderboardEnabled: true,
-  // On by default: when no model is downloaded yet, generation falls back
-  // to template voices, so this never blocks chat.
-  aiChatEnabled: true,
-  botsRememberMe: true,
-  aiModelId: "qwen3-1.7b",
 };
 
 export const SETTINGS_LIMITS = {
@@ -265,24 +255,10 @@ export type BotArchetype = (typeof BOT_ARCHETYPES)[number];
 export const BOT_DAY_MOODS = ["normal", "rest", "slump", "surge", "cram"] as const;
 export type BotDayMood = (typeof BOT_DAY_MOODS)[number];
 
-export interface BotVoice {
-  /** 0–1: how often this bot speaks unprompted. */
-  verbosity: number;
-  /** 0–1: tendency to encourage others. */
-  warmth: number;
-  /** 0–1: tendency to react to overtakes and rivalries. */
-  competitiveness: number;
-  /** 0–1: joking frequency. */
-  humor: number;
-  /** 0–1: casualness (0 formal, 1 very casual). */
-  casualness: number;
-}
-
 export interface BotPersonality {
   archetype: BotArchetype;
   /** Recurring study goals in this bot's own words (filled from their subject). */
   goals: string[];
-  voice: BotVoice;
   /** Mean focused minutes on a normal weekday before daily noise. */
   baseMeanMinutes: number;
   /** Log-normal spread of daily totals (0 = clockwork, higher = volatile). */
@@ -343,77 +319,6 @@ export interface SquadDefinition {
 
 export interface Squad extends SquadDefinition {
   id: string;
-  createdAt: string;
-}
-
-export const CHAT_SCOPES = ["global", "squad", "dm"] as const;
-export type ChatScope = (typeof CHAT_SCOPES)[number];
-
-export const CHAT_MESSAGE_KINDS = ["message", "system"] as const;
-export type ChatMessageKind = (typeof CHAT_MESSAGE_KINDS)[number];
-
-export interface ChatMessage {
-  id: string;
-  scope: ChatScope;
-  squadId: string | null;
-  /** Null for the user's own messages. */
-  botId: string | null;
-  /** For scope "dm": the friend bot this thread belongs to. */
-  dmBotId: string | null;
-  replyToId: string | null;
-  threadRootId: string | null;
-  body: string;
-  kind: ChatMessageKind;
-  eventKind: string | null;
-  generatedBy: string;
-  dedupeKey: string | null;
-  createdAt: string;
-}
-
-export type ChatQueueStatus = "pending" | "done" | "skipped";
-
-export interface ChatQueueEntry {
-  id: string;
-  scope: ChatScope;
-  squadId: string | null;
-  botId: string;
-  dueAt: Date;
-  kind: string;
-  context: Record<string, unknown>;
-  dedupeKey: string;
-  status: ChatQueueStatus;
-}
-
-export const BOT_MEMORY_SUBJECTS = ["self", "user", "bot"] as const;
-export type BotMemorySubject = (typeof BOT_MEMORY_SUBJECTS)[number];
-
-export interface BotMemory {
-  id: string;
-  botId: string;
-  subjectKind: BotMemorySubject;
-  /** Bot slug when subjectKind is "bot"; empty otherwise. */
-  subjectKey: string;
-  kind: string;
-  body: string;
-  importance: number;
-  dedupeKey: string;
-  lastSeenAt: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface BotRelationship {
-  botId: string;
-  /** Bot slug, or "user" for the relationship with the app owner. */
-  otherKey: string;
-  affinity: number;
-  familiarity: number;
-  lastAt: string | null;
-  updatedAt: string;
-}
-
-export interface Friendship {
-  botId: string;
   createdAt: string;
 }
 

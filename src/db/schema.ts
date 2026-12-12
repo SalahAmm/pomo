@@ -9,15 +9,7 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
-import type {
-  BotDayMood,
-  BotMemorySubject,
-  BotPersonality,
-  ChatMessageKind,
-  ChatQueueStatus,
-  ChatScope,
-  Settings,
-} from "../lib/domain";
+import type { BotDayMood, BotPersonality, Settings } from "../lib/domain";
 
 export const projects = pgTable(
   "projects",
@@ -175,100 +167,6 @@ export const botDayStats = pgTable(
   ],
 );
 
-export const chatMessages = pgTable(
-  "chat_messages",
-  {
-    id: text("id").primaryKey(),
-    scope: text("scope").$type<ChatScope>().notNull().default("global"),
-    squadId: text("squad_id").references(() => squads.id, { onDelete: "cascade" }),
-    botId: text("bot_id").references(() => bots.id, { onDelete: "cascade" }),
-    dmBotId: text("dm_bot_id").references(() => bots.id, { onDelete: "cascade" }),
-    replyToId: text("reply_to_id"),
-    threadRootId: text("thread_root_id"),
-    body: text("body").notNull(),
-    kind: text("kind").$type<ChatMessageKind>().notNull().default("message"),
-    eventKind: text("event_kind"),
-    generatedBy: text("generated_by").notNull().default("template"),
-    dedupeKey: text("dedupe_key"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [
-    index("chat_scope_created_idx").on(table.scope, table.squadId, table.createdAt),
-    index("chat_bot_idx").on(table.botId),
-    uniqueIndex("chat_dedupe_idx").on(table.dedupeKey),
-  ],
-);
-
-export const chatQueue = pgTable(
-  "chat_queue",
-  {
-    id: text("id").primaryKey(),
-    scope: text("scope").$type<ChatScope>().notNull().default("global"),
-    squadId: text("squad_id").references(() => squads.id, { onDelete: "cascade" }),
-    botId: text("bot_id")
-      .notNull()
-      .references(() => bots.id, { onDelete: "cascade" }),
-    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
-    kind: text("kind").notNull(),
-    context: jsonb("context").$type<Record<string, unknown>>().notNull().default({}),
-    dedupeKey: text("dedupe_key").notNull(),
-    status: text("status").$type<ChatQueueStatus>().notNull().default("pending"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [
-    index("chatqueue_due_idx").on(table.status, table.dueAt),
-    uniqueIndex("chatqueue_dedupe_idx").on(table.dedupeKey),
-  ],
-);
-
-export const botMemories = pgTable(
-  "bot_memories",
-  {
-    id: text("id").primaryKey(),
-    botId: text("bot_id")
-      .notNull()
-      .references(() => bots.id, { onDelete: "cascade" }),
-    subjectKind: text("subject_kind").$type<BotMemorySubject>().notNull().default("self"),
-    subjectKey: text("subject_key").notNull().default(""),
-    kind: text("kind").notNull().default("fact"),
-    body: text("body").notNull(),
-    importance: integer("importance").notNull().default(3),
-    dedupeKey: text("dedupe_key").notNull(),
-    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [
-    index("botmem_bot_idx").on(table.botId, table.importance),
-    uniqueIndex("botmem_dedupe_idx").on(table.dedupeKey),
-  ],
-);
-
-export const botRelationships = pgTable(
-  "bot_relationships",
-  {
-    botId: text("bot_id")
-      .notNull()
-      .references(() => bots.id, { onDelete: "cascade" }),
-    otherKey: text("other_key").notNull(),
-    affinity: integer("affinity").notNull().default(0),
-    familiarity: integer("familiarity").notNull().default(0),
-    lastAt: timestamp("last_at", { withTimezone: true }),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [
-    primaryKey({ columns: [table.botId, table.otherKey] }),
-    index("botrel_bot_idx").on(table.botId),
-  ],
-);
-
-export const friendships = pgTable("friendships", {
-  botId: text("bot_id")
-    .primaryKey()
-    .references(() => bots.id, { onDelete: "cascade" }),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
-
 export type ProjectRow = typeof projects.$inferSelect;
 export type TaskRow = typeof tasks.$inferSelect;
 export type SubtaskRow = typeof subtasks.$inferSelect;
@@ -279,8 +177,3 @@ export type AppMetaRow = typeof appMeta.$inferSelect;
 export type BotRow = typeof bots.$inferSelect;
 export type BotDayStatRow = typeof botDayStats.$inferSelect;
 export type SquadRow = typeof squads.$inferSelect;
-export type ChatMessageRow = typeof chatMessages.$inferSelect;
-export type ChatQueueRow = typeof chatQueue.$inferSelect;
-export type BotMemoryRow = typeof botMemories.$inferSelect;
-export type BotRelationshipRow = typeof botRelationships.$inferSelect;
-export type FriendshipRow = typeof friendships.$inferSelect;

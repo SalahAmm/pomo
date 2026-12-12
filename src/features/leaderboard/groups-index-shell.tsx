@@ -1,24 +1,19 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Lock, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { formatTime } from "@/lib/dates";
 import { formatSecondsAsMinutes } from "@/lib/format";
 import { joinGroupAction } from "./actions";
-import { ChatPanel } from "./chat-panel";
 import { BotAvatar } from "./leaderboard-row";
 import type { GroupsData } from "./types";
 
 export function GroupsIndexShell({ data }: { data: GroupsData }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [selectedFriendSlug, setSelectedFriendSlug] = useState<string | null>(
-    data.friends[0]?.bot.slug ?? null,
-  );
 
   const lifetime = Math.floor(data.yourLifetimeHours);
   const yourSquad = data.squads.find((s) => s.slug === data.yourGroupSlug);
@@ -37,8 +32,6 @@ export function GroupsIndexShell({ data }: { data: GroupsData }) {
       }
     });
   }
-
-  const selectedFriend = data.friends.find((f) => f.bot.slug === selectedFriendSlug) ?? null;
 
   return (
     <div className="pb-4">
@@ -154,67 +147,6 @@ export function GroupsIndexShell({ data }: { data: GroupsData }) {
             );
           })}
         </div>
-      </section>
-
-      <section aria-label="Friends" className="mt-10">
-        <h2 className="micro-label text-signal-strong">Friends</h2>
-        <p className="text-muted mt-1.5 max-w-xl text-[12px] leading-relaxed">
-          Add any bot from its profile. Friends get a private DM thread — and they remember you.
-        </p>
-        {data.friends.length === 0 ? (
-          <p className="border-hairline bg-surface text-muted mt-3 rounded-lg border border-dashed px-4 py-6 text-center text-[12px]">
-            No friends yet. Open any rival’s profile from the leaderboard and tap “Add friend”.
-          </p>
-        ) : (
-          <div className="mt-3 grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
-            <ul className="space-y-1.5" aria-label="Friends list">
-              {data.friends.map((friend) => (
-                <li key={friend.bot.slug}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedFriendSlug(friend.bot.slug)}
-                    aria-pressed={selectedFriendSlug === friend.bot.slug}
-                    className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors ${
-                      selectedFriendSlug === friend.bot.slug
-                        ? "border-hairline-strong bg-surface-2"
-                        : "border-hairline bg-surface hover:border-hairline-strong"
-                    }`}
-                  >
-                    <BotAvatar
-                      name={friend.bot.name}
-                      color={friend.bot.color}
-                      seed={friend.bot.slug}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="text-ink block truncate text-[13px] font-medium">
-                        {friend.bot.name}
-                      </span>
-                      <span className="text-muted block truncate text-[11px]">
-                        {friend.lastMessageBody ?? friend.bot.subject}
-                      </span>
-                    </span>
-                    {friend.lastMessageAt ? (
-                      <span className="text-muted-2 shrink-0 text-[10px]">
-                        {formatTime(new Date(friend.lastMessageAt), data.timeZone)}
-                      </span>
-                    ) : null}
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {selectedFriend ? (
-              <ChatPanel
-                key={selectedFriend.bot.slug}
-                scope="dm"
-                dmBotSlug={selectedFriend.bot.slug}
-                title={selectedFriend.bot.name}
-                subtitle="Direct messages — just the two of you. They remember everything."
-                initialMessages={data.dmInitialBySlug[selectedFriend.bot.slug] ?? []}
-                timeZone={data.timeZone}
-              />
-            ) : null}
-          </div>
-        )}
       </section>
     </div>
   );

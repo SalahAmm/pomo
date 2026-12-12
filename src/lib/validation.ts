@@ -141,9 +141,6 @@ export const settingsSchema = z.object({
   timeZone: z.string().min(1).max(100),
   reduceMotion: z.boolean(),
   leaderboardEnabled: z.boolean(),
-  aiChatEnabled: z.boolean(),
-  botsRememberMe: z.boolean(),
-  aiModelId: z.enum(["qwen3.5-2b", "qwen3-1.7b"]),
 });
 
 export const settingsUpdateSchema = settingsSchema.partial();

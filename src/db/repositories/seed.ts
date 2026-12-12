@@ -4,13 +4,8 @@ import type { Database } from "../client";
 import {
   appMeta,
   botDayStats,
-  botMemories,
-  botRelationships,
   bots,
-  chatMessages,
-  chatQueue,
   focusSessions,
-  friendships,
   projects,
   settings,
   squads,
@@ -101,11 +96,6 @@ export async function seedExampleData(db: Database, timeZone: string): Promise<v
 }
 
 export async function resetAllData(db: Database): Promise<void> {
-  await db.delete(chatQueue);
-  await db.delete(chatMessages);
-  await db.delete(botMemories);
-  await db.delete(botRelationships);
-  await db.delete(friendships);
   await db.delete(botDayStats);
   await db.delete(bots);
   await db.delete(squads);

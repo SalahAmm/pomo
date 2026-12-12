@@ -9,7 +9,6 @@ import { formatLongDate, todayKey } from "@/lib/dates";
 import { formatSecondsAsMinutes } from "@/lib/format";
 import { FOCUS_COMPLETED_EVENT } from "@/features/streak/moment-event";
 import { BotProfile } from "./bot-profile";
-import { ChatPanel } from "./chat-panel";
 import { BotAvatar, LeaderboardRow } from "./leaderboard-row";
 import {
   MAX_BOT_DAY_SECONDS,
@@ -19,7 +18,7 @@ import {
   statusAt,
   type BotStatus,
 } from "./simulate";
-import type { DayPlan, LeaderboardDataWithChat, LeaderboardEntry } from "./types";
+import type { DayPlan, LeaderboardData, LeaderboardEntry } from "./types";
 
 interface LiveBotRow {
   kind: "bot";
@@ -53,7 +52,7 @@ function botStatusLabel(
   }
 }
 
-export function LeaderboardShell({ data }: { data: LeaderboardDataWithChat }) {
+export function LeaderboardShell({ data }: { data: LeaderboardData }) {
   const router = useRouter();
   const [serverNowMs] = useState(() => new Date(data.serverNow).getTime());
   const [offsetMs] = useState(() => serverNowMs - Date.now());
@@ -247,7 +246,7 @@ export function LeaderboardShell({ data }: { data: LeaderboardDataWithChat }) {
         ))}
       </div>
 
-      <div className="mt-3 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="mt-3">
         <section
           aria-label="Today's leaderboard"
           className="border-hairline bg-surface divide-y divide-[var(--hairline)] overflow-hidden rounded-lg border"
@@ -287,14 +286,6 @@ export function LeaderboardShell({ data }: { data: LeaderboardDataWithChat }) {
             ),
           )}
         </section>
-
-        <ChatPanel
-          scope="global"
-          title="Global chat"
-          subtitle="All 30 rivals, one room. They talk even when you don't."
-          initialMessages={data.globalChat}
-          timeZone={data.timeZone}
-        />
       </div>
 
       <section aria-label="Squads" className="mt-8">
@@ -302,8 +293,8 @@ export function LeaderboardShell({ data }: { data: LeaderboardDataWithChat }) {
           <div>
             <h2 className="micro-label text-signal-strong">Squads</h2>
             <p className="text-muted mt-1.5 text-[12px]">
-              Six tier groups of five rivals each, unlocked by lifetime focus hours — own boards,
-              own chats. Yours is {squadNameBySlug.get(data.homeSquadSlug) ?? "Bronze"}.
+              Six tier groups of five rivals each, unlocked by lifetime focus hours. Yours is{" "}
+              {squadNameBySlug.get(data.homeSquadSlug) ?? "Bronze"}.
             </p>
           </div>
         </div>

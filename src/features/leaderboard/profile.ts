@@ -98,11 +98,7 @@ export function summarizeBot(input: SummarizeInput): BotProfileSummary {
     .map((d) => toHistoryDay(d.dateKey));
 
   return {
-    isFriend: false,
     goalsTop: [],
-    memoriesTop: [],
-    affinityToUser: 0,
-    familiarityWithUser: 0,
     avg7Seconds: averageOfLast(7),
     avg30Seconds: averageOfLast(30),
     avg90Seconds: averageOfLast(90),

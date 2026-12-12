@@ -27,9 +27,6 @@ const settings: Settings = {
   timeZone: "UTC",
   reduceMotion: false,
   leaderboardEnabled: true,
-  aiChatEnabled: true,
-  botsRememberMe: true,
-  aiModelId: "qwen3-1.7b",
 };
 
 function session(

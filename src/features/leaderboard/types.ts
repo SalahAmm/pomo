@@ -1,4 +1,4 @@
-import type { Bot, BotDayMood, ChatScope, Squad } from "@/lib/domain";
+import type { Bot, BotDayMood, Squad } from "@/lib/domain";
 
 /** One focused block in a bot's day, as minutes after local midnight. */
 export interface StudyBlock {
@@ -26,11 +26,7 @@ export interface BotHistoryDay {
 }
 
 export interface BotProfileSummary {
-  isFriend: boolean;
   goalsTop: string[];
-  memoriesTop: string[];
-  affinityToUser: number;
-  familiarityWithUser: number;
   avg7Seconds: number;
   avg30Seconds: number;
   avg90Seconds: number;
@@ -69,33 +65,14 @@ export interface LeaderboardData {
   timeZone: string;
   serverNow: string;
   entries: LeaderboardEntry[];
+  squads: Squad[];
+  homeSquadSlug: string;
   yourCompletedSeconds: number;
   yourSessionCount: number;
   yourTimer: YourTimerLive;
 }
 
-export type LeaderboardResult = LeaderboardDataWithChat | { enabled: false };
-
-export interface ChatMessageView {
-  id: string;
-  scope: ChatScope;
-  squadSlug: string | null;
-  dmBotSlug: string | null;
-  /** Null for the user's own messages. */
-  botSlug: string | null;
-  senderName: string;
-  senderColor: string;
-  body: string;
-  kind: "message" | "system";
-  replyToId: string | null;
-  createdAt: string;
-}
-
-export interface LeaderboardDataWithChat extends LeaderboardData {
-  squads: Squad[];
-  homeSquadSlug: string;
-  globalChat: ChatMessageView[];
-}
+export type LeaderboardResult = LeaderboardData | { enabled: false };
 
 export interface GroupData {
   enabled: true;
@@ -110,16 +87,9 @@ export interface GroupData {
   yourCompletedSeconds: number;
   yourSessionCount: number;
   yourTimer: YourTimerLive;
-  chat: ChatMessageView[];
 }
 
 export type GroupResult = GroupData | { enabled: false } | { notFound: true };
-
-export interface FriendView {
-  bot: Bot;
-  lastMessageBody: string | null;
-  lastMessageAt: string | null;
-}
 
 export interface GroupsData {
   enabled: true;
@@ -131,8 +101,6 @@ export interface GroupsData {
   yourGroupSlug: string;
   nextTier: { slug: string; name: string; requiredHours: number; hoursToGo: number } | null;
   entries: LeaderboardEntry[];
-  friends: FriendView[];
-  dmInitialBySlug: Record<string, ChatMessageView[]>;
   yourCompletedSeconds: number;
   yourSessionCount: number;
   yourTimer: YourTimerLive;

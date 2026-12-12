@@ -50,6 +50,13 @@
       "when": 1797087117669,
       "tag": "0006_happy_omega_red",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797087837817,
+      "tag": "0007_worried_sentinels",
+      "breakpoints": true
     }
   ]
 }

@@ -12,7 +12,6 @@ import { formatLongDate, todayKey } from "@/lib/dates";
 import { formatSecondsAsMinutes } from "@/lib/format";
 import { FOCUS_COMPLETED_EVENT } from "@/features/streak/moment-event";
 import { BotProfile } from "./bot-profile";
-import { ChatPanel } from "./chat-panel";
 import { BotAvatar, LeaderboardRow } from "./leaderboard-row";
 import {
   MAX_BOT_DAY_SECONDS,
@@ -173,7 +172,7 @@ export function GroupShell({ data }: { data: GroupData }) {
         </div>
       </header>
 
-      <div className="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="mt-6">
         <div className="space-y-4">
           <section
             aria-label={`${data.squad.name} leaderboard today`}
@@ -239,20 +238,6 @@ export function GroupShell({ data }: { data: GroupData }) {
             </div>
           </section>
         </div>
-
-        <ChatPanel
-          scope="squad"
-          squadSlug={data.squad.slug}
-          title={`${data.squad.name} chat`}
-          subtitle="Your five rivals. They talk among themselves too."
-          initialMessages={data.chat}
-          timeZone={data.timeZone}
-          readOnlyNote={
-            !data.isUnlocked
-              ? `Reach ${data.squad.requiredHours}h lifetime focus to post in the ${data.squad.name} chat.`
-              : undefined
-          }
-        />
       </div>
 
       <Dialog

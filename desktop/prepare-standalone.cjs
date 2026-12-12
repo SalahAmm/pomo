@@ -90,44 +90,6 @@ fs.cpSync(pgliteSource, path.join(snapshot, "node_modules", "@electric-sql", "pg
   force: true,
 });
 
-// `@huggingface/transformers` loads `onnxruntime-node` optionally at runtime,
-// so Next's file tracing leaves the native backend out of the standalone
-// output (the packaged server would fall back to slow WASM). Copy it in —
-// current platform/arch binaries only — plus its `onnxruntime-common` dep.
-function pnpmPackageDir(prefix) {
-  const pnpmDir = path.join(root, "node_modules", ".pnpm");
-  const instance = fs.readdirSync(pnpmDir).find((name) => name.startsWith(prefix));
-  if (!instance) return null;
-  return path.join(pnpmDir, instance, "node_modules", prefix.split("@")[0]);
-}
-
-try {
-  const ortSource = pnpmPackageDir("onnxruntime-node@");
-  if (ortSource && fs.existsSync(ortSource)) {
-    fs.cpSync(ortSource, path.join(snapshot, "node_modules", "onnxruntime-node"), {
-      recursive: true,
-      dereference: true,
-      filter: (src) => {
-        const rel = path.relative(ortSource, src).split(path.sep);
-        if (rel[0] === "bin" && rel[1] === "napi-v6") {
-          if (rel[2] && rel[2] !== process.platform) return false;
-          if (rel[3] && rel[3] !== process.arch) return false;
-        }
-        return true;
-      },
-    });
-  }
-  const ortCommonSource = pnpmPackageDir("onnxruntime-common@");
-  if (ortCommonSource && fs.existsSync(ortCommonSource)) {
-    fs.cpSync(ortCommonSource, path.join(snapshot, "node_modules", "onnxruntime-common"), {
-      recursive: true,
-      dereference: true,
-    });
-  }
-} catch (error) {
-  console.warn(`Could not bundle onnxruntime-node into the server snapshot: ${error.message}`);
-}
-
 // `@huggingface/transformers` eagerly loads `sharp`, whose native `.node`
 // needs its sibling libvips DLLs at runtime — Next's tracing only copies the
 // `.node` file itself, so add the platform package's native libs explicitly.

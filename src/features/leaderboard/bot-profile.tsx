@@ -1,12 +1,7 @@
-import { useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import type { Bot } from "@/lib/domain";
 import { formatMonthDay } from "@/lib/dates";
 import { formatMinutes, formatPercent, formatSecondsAsMinutes } from "@/lib/format";
-import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { toggleFriendAction } from "./actions";
 import { ARCHETYPE_LABELS } from "./bots";
 import { BotAvatar } from "./leaderboard-row";
 import type { BotProfileSummary, DayPlan } from "./types";
@@ -45,24 +40,6 @@ export function BotProfile({
   plan?: DayPlan;
   squadName?: string | null;
 }) {
-  const router = useRouter();
-  const [friendPending, startFriendTransition] = useTransition();
-  function toggleFriend() {
-    startFriendTransition(async () => {
-      const result = await toggleFriendAction(bot.slug);
-      if (result.ok) {
-        toast.success(
-          result.data.isFriend
-            ? `${bot.name} is now your friend`
-            : `${bot.name} removed from friends`,
-        );
-        router.refresh();
-      } else {
-        toast.error(result.error);
-      }
-    });
-  }
-
   const last14 = profile.last14.map((day) =>
     day.dateKey === todayKey ? { ...day, totalSeconds: todaySeconds } : day,
   );
@@ -85,18 +62,6 @@ export function BotProfile({
 
       <p className="text-ink-soft text-[13px] leading-relaxed">{bot.trait}</p>
 
-      <div className="mt-3">
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={toggleFriend}
-          disabled={friendPending}
-          aria-pressed={profile.isFriend}
-        >
-          {profile.isFriend ? "✓ Friends — tap to remove" : "Add friend"}
-        </Button>
-      </div>
-
       <div className="border-hairline bg-surface-2/60 mt-4 rounded-md border px-3 py-2.5">
         <p className="text-muted text-[10px] tracking-wide uppercase">Today&apos;s plan</p>
         {plan ? (
@@ -113,31 +78,7 @@ export function BotProfile({
             </li>
           ))}
         </ul>
-        {profile.familiarityWithUser > 0 ? (
-          <p className="text-muted mt-2 text-[11px]">
-            Knows you from {profile.familiarityWithUser}{" "}
-            {profile.familiarityWithUser === 1 ? "exchange" : "exchanges"}
-            {profile.affinityToUser >= 15
-              ? " — thinks well of you."
-              : profile.affinityToUser <= -10
-                ? " — treats you as a rival."
-                : "."}
-          </p>
-        ) : null}
       </div>
-
-      {profile.memoriesTop.length > 0 ? (
-        <>
-          <h3 className="micro-label text-muted mt-6">Remembers</h3>
-          <ul className="mt-2 space-y-1">
-            {profile.memoriesTop.map((memory) => (
-              <li key={memory} className="text-ink-soft text-[12px] leading-relaxed">
-                — {memory}
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
 
       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
         <Stat

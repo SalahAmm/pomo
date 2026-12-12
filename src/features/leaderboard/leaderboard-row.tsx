@@ -8,13 +8,21 @@ import { cn } from "@/lib/utils";
 
 const avatarStyle = new Style(adventurerStyle as never);
 
+const pictureCache = new Map<string, string | null>();
+
 /** Deterministic illustrated portrait for a bot (seeded by slug, generated locally). */
 export function botPictureSvg(seed: string): string | null {
-  try {
-    return new Avatar(avatarStyle, { seed }).toString();
-  } catch {
-    return null;
+  if (pictureCache.has(seed)) {
+    return pictureCache.get(seed) ?? null;
   }
+  let svg: string | null;
+  try {
+    svg = new Avatar(avatarStyle, { seed }).toString();
+  } catch {
+    svg = null;
+  }
+  pictureCache.set(seed, svg);
+  return svg;
 }
 
 export function botInitials(name: string): string {

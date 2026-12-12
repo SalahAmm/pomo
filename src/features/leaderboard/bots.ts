@@ -1,10 +1,4 @@
-import type {
-  BotArchetype,
-  BotDefinition,
-  BotPersonality,
-  BotVoice,
-  SquadDefinition,
-} from "@/lib/domain";
+import type { BotArchetype, BotDefinition, BotPersonality, SquadDefinition } from "@/lib/domain";
 
 /**
  * The 30 simulated study partners. Archetypes supply the behavioural defaults;
@@ -13,10 +7,7 @@ import type {
  * personalities by simulate.ts — the roster itself never changes day to day.
  */
 
-const ARCHETYPE_DEFAULTS: Record<
-  BotArchetype,
-  Omit<BotPersonality, "archetype" | "goals" | "voice">
-> = {
+const ARCHETYPE_DEFAULTS: Record<BotArchetype, Omit<BotPersonality, "archetype" | "goals">> = {
   grinder: {
     baseMeanMinutes: 555,
     sigma: 0.18,
@@ -457,15 +448,6 @@ const ROSTER: RosterEntry[] = [
   },
 ];
 
-const ARCHETYPE_VOICE: Record<BotArchetype, BotVoice> = {
-  grinder: { verbosity: 0.35, warmth: 0.55, competitiveness: 0.8, humor: 0.3, casualness: 0.35 },
-  strong: { verbosity: 0.5, warmth: 0.7, competitiveness: 0.65, humor: 0.45, casualness: 0.5 },
-  solid: { verbosity: 0.6, warmth: 0.75, competitiveness: 0.45, humor: 0.5, casualness: 0.55 },
-  casual: { verbosity: 0.75, warmth: 0.8, competitiveness: 0.3, humor: 0.7, casualness: 0.75 },
-  light: { verbosity: 0.45, warmth: 0.7, competitiveness: 0.2, humor: 0.5, casualness: 0.6 },
-  erratic: { verbosity: 0.85, warmth: 0.5, competitiveness: 0.55, humor: 0.8, casualness: 0.9 },
-};
-
 /** Lifetime focused hours before this install — places each bot in its tier. */
 const LIFETIME_HOURS: Record<string, number> = {
   // Legend Club (300h+)
@@ -550,7 +532,6 @@ function resolve(entry: RosterEntry, index: number): BotDefinition {
     ...defaults,
     archetype: entry.archetype,
     goals: goalsFor(entry),
-    voice: ARCHETYPE_VOICE[entry.archetype],
     baseMeanMinutes: entry.meanMinutes ?? defaults.baseMeanMinutes,
     wakeHour: entry.wakeHour ?? defaults.wakeHour,
     sleepHour: entry.sleepHour ?? defaults.sleepHour,
