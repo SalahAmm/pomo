@@ -1,12 +1,25 @@
 import { StreakHistory } from "@/features/streak/streak-history";
+import type { DayStat } from "./aggregate";
+import { FocusRiver } from "./focus-river";
 import { PersonalRecordsPanel } from "./personal-records";
 import { SessionQuality } from "./session-quality";
 import type { StatsData } from "./compute";
 import { TrendChart } from "./trend-chart";
 
-export function StatsTrends({ data }: { data: StatsData }) {
+export function StatsTrends({
+  data,
+  days,
+  today,
+  streakStartKey,
+}: {
+  data: StatsData;
+  days: DayStat[];
+  today: string;
+  streakStartKey: string | null;
+}) {
   return (
     <div className="mt-5 space-y-5">
+      <FocusRiver days={days} today={today} streakStartKey={streakStartKey} />
       <section className="border-hairline bg-surface rounded-lg border p-5">
         <StreakHistory
           history={data.streakHistory}

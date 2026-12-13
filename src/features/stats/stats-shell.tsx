@@ -6,7 +6,7 @@ import type { StreakSummary } from "@/features/streak/streak";
 import { cn } from "@/lib/utils";
 import { buildDailyStats } from "./aggregate";
 import { buildStatsData, buildStatsInsights, type StatsDataset } from "./compute";
-import { FocusRiver } from "./focus-river";
+import { FocusCalendar } from "./focus-calendar";
 import { StatsOverview } from "./overview";
 import { parseStatsParams, resolveStatsPeriod, statsHref } from "./periods";
 import { StatsPlanning } from "./planning";
@@ -93,10 +93,21 @@ export function StatsShell({
 
   return (
     <div>
-      <FocusRiver
+      <FocusCalendar
+        key={period}
         days={allDays}
         today={dataset.today}
-        streakStartKey={streak.current > 0 ? streak.currentStartKey : null}
+        weekStartsOn={dataset.settings.weekStartsOn}
+        dailyGoalMinutes={dataset.settings.dailyGoalMinutes}
+        timeZone={dataset.settings.timeZone}
+        sessions={dataset.sessions}
+        tasks={dataset.tasks}
+        projects={dataset.projects}
+        period={period}
+        selectedKey={range.startKey ?? dataset.today}
+        onSelectDay={(key) => apply("day", view, key)}
+        onSelectWeek={(key) => apply("week", view, key)}
+        onSelectMonth={(key) => apply("month", view, key)}
         className="mt-6"
       />
 
@@ -131,7 +142,14 @@ export function StatsShell({
         className={cn("transition-opacity duration-150", isPending && "opacity-60")}
       >
         {view === "overview" ? <StatsOverview data={data} controls={handlers} /> : null}
-        {view === "trends" ? <StatsTrends data={data} /> : null}
+        {view === "trends" ? (
+          <StatsTrends
+            data={data}
+            days={allDays}
+            today={dataset.today}
+            streakStartKey={streak.current > 0 ? streak.currentStartKey : null}
+          />
+        ) : null}
         {view === "planning" ? <StatsPlanning data={data} controls={handlers} /> : null}
       </div>
     </div>

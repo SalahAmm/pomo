@@ -19,10 +19,11 @@ test("keeps the streak global while period and view change", async ({ page }) =>
     "aria-selected",
     "true",
   );
-  await expect(page.getByRole("img", { name: /Focus river/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Focus calendar" })).toBeVisible();
 
   await viewTabs.getByRole("tab", { name: "Trends" }).click();
   await expect(page).toHaveURL(/view=trends/);
+  await expect(page.getByRole("img", { name: /Focus river/ })).toBeVisible();
   await expect(page.getByText("Streak history")).toBeVisible();
   await expect(page.getByRole("group", { name: "Focus period" })).toHaveCount(0);
 
@@ -51,6 +52,34 @@ test("stats has no automatically detectable accessibility violations", async ({ 
       .analyze();
     expect(results.violations, `${view} view`).toEqual([]);
   }
+});
+
+test("calendar modes navigate periods: day click, week tiles, month tiles", async ({ page }) => {
+  await page.goto("/stats", { waitUntil: "networkidle" });
+  const calendar = page.getByRole("region", { name: "Focus calendar" });
+  await expect(calendar).toBeVisible();
+
+  // Default period is week -> quarter tiles render first.
+  await expect(calendar.getByRole("button", { name: /~/ }).first()).toBeVisible();
+
+  const modeGroup = calendar.getByRole("group", { name: "Calendar mode" });
+  await modeGroup.getByRole("button", { name: "Day" }).click();
+  // Regression: browsing back must work even with no sessions in earlier months.
+  const prevMonth = calendar.getByRole("button", { name: "Previous month" });
+  await expect(prevMonth).toBeEnabled();
+  await prevMonth.click();
+  await expect(calendar.getByRole("button", { name: /today$/ })).toHaveCount(0);
+  await calendar.getByRole("button", { name: "Next month" }).click();
+  const todayButton = calendar.getByRole("button", { name: /today$/ });
+  await expect(todayButton).toBeVisible();
+  await todayButton.click();
+  await expect(page).toHaveURL(/period=day/);
+
+  await modeGroup.getByRole("button", { name: "Month" }).click();
+  const january = calendar.getByRole("button", { name: /January/ });
+  await expect(january).toBeVisible();
+  await january.click();
+  await expect(page).toHaveURL(/period=month/);
 });
 
 test("falls back from legacy and invalid stats parameters", async ({ page }) => {
